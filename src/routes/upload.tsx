@@ -1,0 +1,259 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCircle2, CircleAlert, FileUp, Loader2, UploadCloud } from "lucide-react";
+import { useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CYCLES, SUBJECTS, getSubject } from "@/lib/data";
+import { CATEGORIES, formatSize, storagePath, uploadProblem, type FileCategory } from "@/lib/files";
+import { sendFile } from "@/lib/files-client";
+import { finishUpload, startUpload } from "@/lib/files.functions";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/upload")({
+  head: () => ({
+    meta: [
+      { title: "Upload PDFs | PaperTrail" },
+      { name: "description", content: "Add past papers and study material to a PaperTrail subject." },
+      { property: "og:title", content: "Upload PDFs | PaperTrail" },
+      { property: "og:description", content: "Add past papers and study material to a PaperTrail subject." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: UploadPage,
+});
+
+type Item = {
+  key: string;
+  name: string;
+  size: number;
+  folder: string;
+  subjectId: string;
+  status: "waiting" | "uploading" | "done" | "error";
+  progress: number;
+  message?: string;
+};
+
+function UploadPage() {
+  const [subjectId, setSubjectId] = useState("");
+  const [category, setCategory] = useState<FileCategory>("papers");
+  const [items, setItems] = useState<Item[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const counter = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const start = useServerFn(startUpload);
+  const finish = useServerFn(finishUpload);
+  const queryClient = useQueryClient();
+
+  const subject = getSubject(subjectId);
+  const busy = items.some((i) => i.status === "waiting" || i.status === "uploading");
+  const done = items.filter((i) => i.status === "done").length;
+  const failed = items.filter((i) => i.status === "error").length;
+
+  function patch(key: string, change: Partial<Item>) {
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...change } : i)));
+  }
+
+  async function uploadOne(key: string, file: File, target: { subjectId: string; category: FileCategory }) {
+    patch(key, { status: "uploading", progress: 0 });
+    try {
+      const ticket = await start({ data: { ...target, filename: file.name, size: file.size } });
+      await sendFile(file, ticket, (progress) => patch(key, { progress }));
+      await finish({ data: { ...target, filename: file.name } });
+      patch(key, { status: "done", progress: 100 });
+      await queryClient.invalidateQueries({ queryKey: ["subject-files", target.subjectId] });
+    } catch (error) {
+      patch(key, {
+        status: "error",
+        message: error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.",
+      });
+    }
+  }
+
+  function addFiles(files: File[]) {
+    if (!subject || files.length === 0) return;
+    const target = { subjectId: subject.id, category };
+    const added = files.map((file) => {
+      const problem = uploadProblem(file);
+      const path = storagePath(subject, category, file.name);
+      const item: Item = {
+        key: `f${counter.current++}`,
+        name: file.name,
+        size: file.size,
+        folder: path.slice(0, path.lastIndexOf("/")),
+        subjectId: subject.id,
+        status: problem ? "error" : "waiting",
+        progress: 0,
+        ...(problem ? { message: problem } : {}),
+      };
+      return { item, file };
+    });
+    setItems((list) => [...added.map((a) => a.item), ...list]);
+    // One file at a time, so progress is easy to follow and slow connections cope.
+    for (const { item, file } of added) {
+      if (item.status === "waiting") queue.current = queue.current.then(() => uploadOne(item.key, file, target));
+    }
+  }
+
+  return (
+    <div className="relative">
+      <div className="absolute inset-x-0 top-0 h-72 bg-hero" aria-hidden="true" />
+      <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <p className="font-mono text-xs text-muted-foreground uppercase">For the people running PaperTrail</p>
+        <h1 className="mt-2 font-display text-5xl font-extrabold">Upload PDFs</h1>
+        <p className="mt-2 text-muted-foreground">
+          Pick a subject, then add as many PDFs as you like. They appear on that subject's page straight away.
+        </p>
+
+        <div className="mt-8 space-y-6 rounded-3xl border bg-card p-5 sm:p-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="subject">Subject</Label>
+              <Select value={subjectId} onValueChange={setSubjectId}>
+                <SelectTrigger id="subject" className="w-full">
+                  <SelectValue placeholder="Choose a subject" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CYCLES.map((cycle) => (
+                    <SelectGroup key={cycle.id}>
+                      <SelectLabel>{cycle.name}</SelectLabel>
+                      {SUBJECTS.filter((s) => s.cycle === cycle.id).map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm leading-none font-medium" id="section-label">
+                Section
+              </p>
+              <div role="radiogroup" aria-labelledby="section-label" className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
+                {CATEGORIES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === c.id}
+                    onClick={() => setCategory(c.id)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                      category === c.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (subject) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              addFiles(Array.from(e.dataTransfer.files));
+            }}
+            className={cn(
+              "flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors",
+              dragging && "border-primary bg-primary/5",
+              !subject && "opacity-60",
+            )}
+          >
+            <UploadCloud className="size-10 text-primary" aria-hidden="true" />
+            <p className="font-medium">{subject ? "Drop PDFs here" : "Choose a subject first"}</p>
+            {subject && (
+              <p className="font-mono text-xs break-all text-muted-foreground">
+                Goes into {subject.cycle} / {subject.id} / {category}
+              </p>
+            )}
+            <input
+              ref={input}
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              className="sr-only"
+              aria-label="Choose PDF files"
+              tabIndex={-1}
+              onChange={(e) => {
+                addFiles(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
+            <Button type="button" className="rounded-full" disabled={!subject} onClick={() => input.current?.click()}>
+              <FileUp />
+              Choose PDFs
+            </Button>
+            <p className="text-xs text-muted-foreground">PDF only, up to 50 MB each. A file with the same name replaces the old one.</p>
+          </div>
+
+          {items.length > 0 && (
+            <div>
+              <p className="text-sm text-muted-foreground" role="status">
+                {busy
+                  ? `Uploading… ${done} of ${items.length} done`
+                  : `${done} uploaded${failed > 0 ? `, ${failed} failed` : ""}`}
+              </p>
+              <ul className="mt-3 space-y-2">
+                {items.map((item) => (
+                  <li key={item.key} className="rounded-2xl border bg-background/40 p-4">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                      {item.status === "done" ? (
+                        <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                      ) : item.status === "error" ? (
+                        <CircleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                      ) : (
+                        <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{item.name}</p>
+                        <p className="truncate font-mono text-xs text-muted-foreground">
+                          {formatSize(item.size)} · {item.folder}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                        {item.status === "done" && "Uploaded"}
+                        {item.status === "waiting" && "Waiting"}
+                        {item.status === "uploading" && `${item.progress}%`}
+                        {item.status === "error" && "Failed"}
+                      </span>
+                    </div>
+                    {item.status === "uploading" && (
+                      <Progress value={item.progress} className="mt-3 h-1.5" aria-label={`Upload progress for ${item.name}`} />
+                    )}
+                    {item.status === "error" && <p className="mt-2 text-sm text-destructive">{item.message}</p>}
+                    {item.status === "done" && (
+                      <Link
+                        to="/subjects/$subjectId"
+                        params={{ subjectId: item.subjectId }}
+                        search={{ tab: item.folder.endsWith("/material") ? "material" : "papers" }}
+                        className="mt-2 inline-block text-sm text-primary underline-offset-4 hover:underline"
+                      >
+                        See it on the subject page
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

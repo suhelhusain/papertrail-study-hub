@@ -1,5 +1,7 @@
+import { queryOptions, useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { ArrowLeft, Download, FileText, Flame, NotebookText } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -7,14 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { YEARS, getMaterials, getPapers, getQuestions, getSubject, getTrends } from "@/lib/data";
 
+import { formatSize, type StudyFile } from "@/lib/files";
+import { openDownload } from "@/lib/files-client";
+import { getDownloadLink, listSubjectFiles } from "@/lib/files.functions";
+
+const filesQuery = (subjectId: string) =>
+  queryOptions({
+    queryKey: ["subject-files", subjectId],
+    queryFn: () => listSubjectFiles({ data: { subjectId } }),
+  });
+
 const TABS = ["papers", "material", "questions", "trends"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/subjects/$subjectId")({
   validateSearch: z.object({ tab: z.string().optional() }),
-  loader: ({ params }) => {
+  loader: async ({ params, context }) => {
     const subject = getSubject(params.subjectId);
     if (!subject) throw notFound();
+    await context.queryClient.ensureQueryData(filesQuery(subject.id));
     return subject;
   },
   head: ({ loaderData }) => {
@@ -63,11 +76,59 @@ function sampleFile() {
   });
 }
 
+function UploadedFiles({ files }: { files: StudyFile[] }) {
+  const getLink = useServerFn(getDownloadLink);
+  const download = useMutation({
+    mutationFn: (id: string) => getLink({ data: { id } }),
+    onSuccess: ({ path }) => openDownload(path),
+    onError: (error) =>
+      toast.error("That file didn't open", {
+        description: error instanceof Error && error.message ? error.message : "Please try again.",
+      }),
+  });
+
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {files.map((f) => (
+        <li
+          key={f.id}
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
+        >
+          <span className="flex size-12 items-center justify-center rounded-xl bg-secondary">
+            <FileText className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium" title={f.filename}>
+              {f.filename}
+            </p>
+            <p className="font-mono text-xs text-muted-foreground">{formatSize(f.sizeBytes)} · PDF</p>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            className="rounded-full"
+            aria-label={`Download ${f.filename}`}
+            disabled={download.isPending && download.variables === f.id}
+            onClick={() => download.mutate(f.id)}
+          >
+            <Download />
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SubjectPage() {
   const subject = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const tab: Tab = TABS.find((t) => t === search.tab) ?? "papers";
+
+  const { data: files } = useSuspenseQuery(filesQuery(subject.id));
+  // Real uploads replace the sample list in their section as soon as there is one.
+  const uploadedPapers = files.filter((f) => f.category === "papers");
+  const uploadedMaterial = files.filter((f) => f.category === "material");
 
   const papers = getPapers(subject);
   const materials = getMaterials(subject);
@@ -100,7 +161,7 @@ function SubjectPage() {
           <dl className="flex gap-6 font-mono text-sm">
             <div>
               <dt className="text-muted-foreground">Papers</dt>
-              <dd className="text-2xl text-primary">{papers.length}</dd>
+              <dd className="text-2xl text-primary">{uploadedPapers.length || papers.length}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Questions</dt>
@@ -126,6 +187,7 @@ function SubjectPage() {
           </TabsList>
 
           <TabsContent value="papers" className="mt-6">
+            {uploadedPapers.length > 0 ? <UploadedFiles files={uploadedPapers} /> : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {papers.map((p) => (
                 <li
@@ -155,9 +217,11 @@ function SubjectPage() {
                 </li>
               ))}
             </ul>
+            )}
           </TabsContent>
 
           <TabsContent value="material" className="mt-6">
+            {uploadedMaterial.length > 0 ? <UploadedFiles files={uploadedMaterial} /> : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {materials.map((m) => (
                 <li
@@ -185,6 +249,7 @@ function SubjectPage() {
                 </li>
               ))}
             </ul>
+            )}
           </TabsContent>
 
           <TabsContent value="questions" className="mt-6">

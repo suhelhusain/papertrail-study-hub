@@ -54,7 +54,12 @@ export function SiteFooter() {
     <footer className="border-t">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Logo />
-        <p>Prototype with sample content — made by classmates, for classmates.</p>
+        <p>
+          Prototype with sample content — made by classmates, for classmates.{" "}
+          <Link to="/upload" className="underline underline-offset-4 hover:text-foreground">
+            Upload files
+          </Link>
+        </p>
       </div>
     </footer>
   );
