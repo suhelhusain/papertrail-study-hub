@@ -1,15 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CircleAlert, FileUp, Loader2, UploadCloud } from "lucide-react";
+import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CYCLES, SUBJECTS, getSubject } from "@/lib/data";
-import { CATEGORIES, formatSize, storagePath, uploadProblem, type FileCategory } from "@/lib/files";
+import { CATEGORIES, formatSize, isPdfName, storagePath, uploadProblem, type FileCategory } from "@/lib/files";
 import { sendFile } from "@/lib/files-client";
 import { finishUpload, startUpload } from "@/lib/files.functions";
 import { cn } from "@/lib/utils";
@@ -40,12 +41,38 @@ type Item = {
   message?: string;
 };
 
+/** Every file inside what was dropped, including files in folders and their subfolders. */
+async function droppedFiles(data: DataTransfer): Promise<{ files: File[]; hadFolder: boolean }> {
+  const entries = Array.from(data.items)
+    .map((item) => item.webkitGetAsEntry())
+    .filter((entry): entry is FileSystemEntry => entry !== null);
+  if (!entries.some((e) => e.isDirectory)) return { files: Array.from(data.files), hadFolder: false };
+
+  const files: File[] = [];
+  async function walk(entry: FileSystemEntry): Promise<void> {
+    if (entry.isFile) {
+      files.push(await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject)));
+      return;
+    }
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    // readEntries returns a batch at a time; keep asking until it is empty.
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+      if (batch.length === 0) break;
+      for (const child of batch) await walk(child);
+    }
+  }
+  for (const entry of entries) await walk(entry);
+  return { files, hadFolder: true };
+}
+
 function UploadPage() {
   const [subjectId, setSubjectId] = useState("");
   const [category, setCategory] = useState<FileCategory>("papers");
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const counter = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const start = useServerFn(startUpload);
@@ -102,6 +129,19 @@ function UploadPage() {
     }
   }
 
+  /** A folder usually holds other things too, so only its PDFs are taken. */
+  function addFolder(files: File[]) {
+    if (!subject) return;
+    const pdfs = files.filter((f) => isPdfName(f.name));
+    const skipped = files.length - pdfs.length;
+    if (pdfs.length === 0) {
+      toast.error("No PDFs found in that folder");
+      return;
+    }
+    if (skipped > 0) toast(`Skipped ${skipped} ${skipped === 1 ? "file that isn't a PDF" : "files that aren't PDFs"}`);
+    addFiles(pdfs);
+  }
+
   return (
     <div className="relative">
       <div className="absolute inset-x-0 top-0 h-72 bg-hero" aria-hidden="true" />
@@ -109,7 +149,7 @@ function UploadPage() {
         <p className="font-mono text-xs text-muted-foreground uppercase">For the people running PaperTrail</p>
         <h1 className="mt-2 font-display text-5xl font-extrabold">Upload PDFs</h1>
         <p className="mt-2 text-muted-foreground">
-          Pick a subject, then add as many PDFs as you like. They appear on that subject's page straight away.
+          Pick a subject, then add a whole folder or as many PDFs as you like. They appear on that subject's page straight away.
         </p>
 
         <div className="mt-8 space-y-6 rounded-3xl border bg-card p-5 sm:p-6">
@@ -167,7 +207,10 @@ function UploadPage() {
             onDrop={(e) => {
               e.preventDefault();
               setDragging(false);
-              addFiles(Array.from(e.dataTransfer.files));
+              if (!subject) return;
+              void droppedFiles(e.dataTransfer).then(({ files, hadFolder }) =>
+                hadFolder ? addFolder(files) : addFiles(files),
+              );
             }}
             className={cn(
               "flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors",
@@ -176,7 +219,7 @@ function UploadPage() {
             )}
           >
             <UploadCloud className="size-10 text-primary" aria-hidden="true" />
-            <p className="font-medium">{subject ? "Drop PDFs here" : "Choose a subject first"}</p>
+            <p className="font-medium">{subject ? "Drop PDFs or a whole folder here" : "Choose a subject first"}</p>
             {subject && (
               <p className="font-mono text-xs break-all text-muted-foreground">
                 Goes into {subject.cycle} / {subject.id} / {category}
@@ -195,11 +238,30 @@ function UploadPage() {
                 e.target.value = "";
               }}
             />
-            <Button type="button" className="rounded-full" disabled={!subject} onClick={() => input.current?.click()}>
-              <FileUp />
-              Choose PDFs
-            </Button>
-            <p className="text-xs text-muted-foreground">PDF only, up to 50 MB each. A file with the same name replaces the old one.</p>
+            <input
+              ref={folderInput}
+              type="file"
+              multiple
+              className="sr-only"
+              aria-label="Choose a folder of PDFs"
+              tabIndex={-1}
+              {...{ webkitdirectory: "" }}
+              onChange={(e) => {
+                addFolder(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button type="button" className="rounded-full" disabled={!subject} onClick={() => folderInput.current?.click()}>
+                <FolderUp />
+                Choose a folder
+              </Button>
+              <Button type="button" variant="outline" className="rounded-full" disabled={!subject} onClick={() => input.current?.click()}>
+                <FileUp />
+                Choose PDFs
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">A folder uploads every PDF inside it, subfolders included. PDF only, up to 50 MB each. A file with the same name replaces the old one.</p>
           </div>
 
           {items.length > 0 && (
