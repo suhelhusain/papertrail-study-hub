@@ -32,4 +32,4 @@ use the editor.
 ## Uploaded files
 
 - PDFs live in the private `study-files` storage bucket under `cycle/subject/section/filename`, listed in the `study_files` table; the browser never writes to either directly. Uploads use a one-time signed ticket from a server function, downloads a short-lived signed link. Why: no storage policies to maintain, and access can be tightened in one place.
-- The upload server functions in `src/lib/files.functions.ts` have no caller check because the site has no sign-in yet. Add one (admin role or passcode) before the site is published.
+- Every server function that writes files checks the admin passcode (`UPLOAD_PASSCODE` secret) itself via `requirePasscode`; the passcode screen on `/upload` is only a convenience. Why: server functions are callable directly, so the page alone protects nothing.

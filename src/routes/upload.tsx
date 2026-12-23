@@ -1,18 +1,19 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2, UploadCloud } from "lucide-react";
+import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2, LockKeyhole, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CYCLES, SUBJECTS, getSubject } from "@/lib/data";
 import { CATEGORIES, formatSize, isPdfName, storagePath, uploadProblem, type FileCategory } from "@/lib/files";
 import { sendFile } from "@/lib/files-client";
-import { finishUpload, startUpload } from "@/lib/files.functions";
+import { checkUploadPasscode, finishUpload, startUpload } from "@/lib/files.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/upload")({
@@ -67,6 +68,63 @@ async function droppedFiles(data: DataTransfer): Promise<{ files: File[]; hadFol
 }
 
 function UploadPage() {
+  // Kept only while this page is open: the passcode is never saved on the device.
+  const [passcode, setPasscode] = useState<string | null>(null);
+  return passcode === null ? <PasscodeGate onUnlock={setPasscode} /> : <Uploader passcode={passcode} />;
+}
+
+function PasscodeGate({ onUnlock }: { onUnlock: (passcode: string) => void }) {
+  const [value, setValue] = useState("");
+  const check = useServerFn(checkUploadPasscode);
+  const unlock = useMutation({
+    mutationFn: (passcode: string) => check({ data: { passcode } }),
+    onSuccess: (result, passcode) => {
+      if (result.ok) onUnlock(passcode);
+    },
+  });
+  const wrong = unlock.isSuccess && !unlock.data.ok;
+
+  return (
+    <div className="relative">
+      <div className="absolute inset-x-0 top-0 h-72 bg-hero" aria-hidden="true" />
+      <div className="relative mx-auto max-w-md px-4 py-16 sm:px-6">
+        <LockKeyhole className="size-10 text-primary" aria-hidden="true" />
+        <h1 className="mt-4 font-display text-4xl font-extrabold">Admins only</h1>
+        <p className="mt-2 text-muted-foreground">Enter the admin passcode to upload papers and notes.</p>
+        <form
+          className="mt-8 space-y-4 rounded-3xl border bg-card p-5 sm:p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (value) unlock.mutate(value);
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="passcode">Passcode</Label>
+            <Input
+              id="passcode"
+              type="password"
+              autoComplete="current-password"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              aria-invalid={wrong}
+              aria-describedby="passcode-error"
+            />
+            <p id="passcode-error" role="alert" className="min-h-5 text-sm text-destructive">
+              {wrong && "That passcode isn't right."}
+              {unlock.isError && "Couldn't check the passcode. Please try again."}
+            </p>
+          </div>
+          <Button type="submit" className="w-full rounded-full" disabled={!value || unlock.isPending}>
+            {unlock.isPending ? <Loader2 className="animate-spin" /> : <LockKeyhole />}
+            Unlock
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Uploader({ passcode }: { passcode: string }) {
   const [subjectId, setSubjectId] = useState("");
   const [category, setCategory] = useState<FileCategory>("papers");
   const [items, setItems] = useState<Item[]>([]);
@@ -91,9 +149,9 @@ function UploadPage() {
   async function uploadOne(key: string, file: File, target: { subjectId: string; category: FileCategory }) {
     patch(key, { status: "uploading", progress: 0 });
     try {
-      const ticket = await start({ data: { ...target, filename: file.name, size: file.size } });
+      const ticket = await start({ data: { ...target, passcode, filename: file.name, size: file.size } });
       await sendFile(file, ticket, (progress) => patch(key, { progress }));
-      await finish({ data: { ...target, filename: file.name } });
+      await finish({ data: { ...target, passcode, filename: file.name } });
       patch(key, { status: "done", progress: 100 });
       await queryClient.invalidateQueries({ queryKey: ["subject-files", target.subjectId] });
     } catch (error) {

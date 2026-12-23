@@ -18,3 +18,21 @@ export function publicClient() {
     },
   });
 }
+
+async function digest(text: string): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+
+/** Compares digests in full, so the time taken says nothing about how close a guess was. An unset passcode never matches. */
+export async function passcodeMatches(input: string, expected: string | undefined): Promise<boolean> {
+  if (!expected || !input) return false;
+  const [a, b] = await Promise.all([digest(input), digest(expected)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
+/** Uploads are admin-only: every upload call must carry the admin passcode. */
+export async function requirePasscode(input: string): Promise<void> {
+  if (!(await passcodeMatches(input, process.env["UPLOAD_PASSCODE"]))) throw new Error("Wrong passcode.");
+}

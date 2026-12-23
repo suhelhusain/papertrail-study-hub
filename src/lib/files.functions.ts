@@ -3,10 +3,12 @@ import { z } from "zod";
 
 import { getSubject } from "./data";
 import { FILES_BUCKET, MAX_FILE_BYTES, isPdfName, storagePath, type FileCategory, type StudyFile } from "./files";
-import { publicClient } from "./files.server";
+import { passcodeMatches, publicClient, requirePasscode } from "./files.server";
 
 const categorySchema = z.enum(["papers", "material"]);
+const passcodeSchema = z.string().min(1).max(200);
 const targetSchema = z.object({
+  passcode: passcodeSchema,
   subjectId: z.string().min(1).max(60),
   category: categorySchema,
   filename: z.string().min(1).max(200).refine(isPdfName, "Only PDF files can be uploaded."),
@@ -41,13 +43,16 @@ export const listSubjectFiles = createServerFn({ method: "GET" })
     }));
   });
 
-// NOTE: the three functions below have no caller check yet because the site has no sign-in.
-// Add one before publishing (see AGENTS.md).
+/** Lets the upload page tell the admin whether the passcode is right before they pick files. */
+export const checkUploadPasscode = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ passcode: passcodeSchema }).parse(d))
+  .handler(async ({ data }) => ({ ok: await passcodeMatches(data.passcode, process.env["UPLOAD_PASSCODE"]) }));
 
 /** Step 1 of an upload: hands the browser a one-time ticket to send the file straight to storage. */
 export const startUpload = createServerFn({ method: "POST" })
   .inputValidator((d) => targetSchema.extend({ size: z.number().int().positive().max(MAX_FILE_BYTES) }).parse(d))
   .handler(async ({ data }) => {
+    await requirePasscode(data.passcode);
     const { path } = resolvePath(data);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error } = await supabaseAdmin.storage
@@ -64,6 +69,7 @@ export const startUpload = createServerFn({ method: "POST" })
 export const finishUpload = createServerFn({ method: "POST" })
   .inputValidator((d) => targetSchema.parse(d))
   .handler(async ({ data }) => {
+    await requirePasscode(data.passcode);
     const { subject, path } = resolvePath(data);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const slash = path.lastIndexOf("/");
