@@ -1,5 +1,5 @@
 // Shared rules for uploaded PDFs: where a file is stored and what counts as a valid upload.
-import type { Subject } from "./data";
+import { SUBJECTS, type Subject } from "./data";
 
 export const FILES_BUCKET = "study-files";
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -48,4 +48,65 @@ export function uploadProblem(file: { name: string; size: number }): string | nu
 export function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// Other names a subject's folder is likely to have, written the way squash() leaves them.
+const SUBJECT_ALIASES: Record<string, string[]> = {
+  maths: ["math", "mathematics", "maths1", "math1", "mathematics1", "m1"],
+  "maths-2": ["maths2", "math2", "mathematics2", "m2"],
+  "web-tech": ["webtechnology", "webtechnologies", "web"],
+  "cyber-security": ["cyber"],
+  iot: ["internetofthings"],
+  "c-programming": ["c", "clanguage", "cprog", "programminginc"],
+  python: ["pythonprogramming"],
+};
+
+const PAPER_WORDS = /papers?|pyqs?|previousyears?|questions?|exams?|midsem|endsem/g;
+const MATERIAL_WORDS = /notes?|materials?|study|syllabus|books?|slides?|ppts?/g;
+
+function squash(text: string): string {
+  return text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function subjectByKey(key: string): Subject | undefined {
+  if (!key) return undefined;
+  return SUBJECTS.find(
+    (s) => squash(s.id) === key || squash(s.name) === key || (SUBJECT_ALIASES[s.id] ?? []).includes(key),
+  );
+}
+
+/** The subject a folder is named after, e.g. "Web Technology", "Engineering Physics" or "Maths PYQ". */
+export function subjectForFolder(folderName: string): Subject | undefined {
+  const key = squash(folderName);
+  const trimmed = key.replace(/^(engineering|basic|applied)/, "").replace(/engineering$/, "");
+  return (
+    subjectByKey(key) ??
+    subjectByKey(trimmed) ??
+    subjectByKey(trimmed.replace(PAPER_WORDS, "").replace(MATERIAL_WORDS, ""))
+  );
+}
+
+/** The section a folder name points to, e.g. "Past papers" or "Notes", if it says. */
+export function categoryForFolder(folderName: string): FileCategory | undefined {
+  const key = squash(folderName);
+  if (key.search(PAPER_WORDS) >= 0) return "papers";
+  if (key.search(MATERIAL_WORDS) >= 0) return "material";
+  return undefined;
+}
+
+/** Where a PDF from a dropped folder goes: the nearest folder above it that names a subject, and a section if one says so. */
+export function routeByFolders(
+  folders: string[],
+  fallbackCategory: FileCategory,
+): { subject: Subject | undefined; category: FileCategory } {
+  let subject: Subject | undefined;
+  let category: FileCategory | undefined;
+  for (const folder of [...folders].reverse()) {
+    subject ??= subjectForFolder(folder);
+    category ??= categoryForFolder(folder);
+  }
+  return { subject, category: category ?? fallbackCategory };
 }

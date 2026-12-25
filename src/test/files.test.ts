@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getSubject } from "@/lib/data";
-import { MAX_FILE_BYTES, storagePath, uploadProblem } from "@/lib/files";
+import { MAX_FILE_BYTES, routeByFolders, storagePath, uploadProblem } from "@/lib/files";
 import { passcodeMatches } from "@/lib/files.server";
 
 describe("uploaded files", () => {
@@ -24,5 +24,19 @@ describe("uploaded files", () => {
     expect(await passcodeMatches("open-sesam", "open-sesame")).toBe(false);
     expect(await passcodeMatches("anything", undefined)).toBe(false);
     expect(await passcodeMatches("", "")).toBe(false);
+  });
+
+  it("sends each PDF of a dropped folder to the subject its subfolder is named after", () => {
+    expect(routeByFolders(["Sem 1", "Python"], "papers").subject?.id).toBe("python");
+    expect(routeByFolders(["Sem 1", "Web Technology"], "papers").subject?.id).toBe("web-tech");
+    expect(routeByFolders(["Mathematics-2", "2024"], "papers").subject?.id).toBe("maths-2");
+    expect(routeByFolders(["Maths PYQ"], "material")).toMatchObject({ subject: { id: "maths" }, category: "papers" });
+    // A cycle folder called Physics must not swallow the subjects inside it.
+    expect(routeByFolders(["Physics", "C Programming", "Notes"], "papers")).toMatchObject({
+      subject: { id: "c-programming" },
+      category: "material",
+    });
+    expect(routeByFolders(["Physics cycle", "Holiday photos"], "papers").subject).toBeUndefined();
+    expect(routeByFolders([], "papers").subject).toBeUndefined();
   });
 });
