@@ -30,3 +30,8 @@ export function sendFile(file: File, ticket: { path: string; token: string }, on
 export function openDownload(path: string) {
   window.location.assign(`${BASE}${path}`);
 }
+
+/** Full address of a link from getDownloadLink, for the on-page reader. */
+export function fileUrl(path: string) {
+  return `${BASE}${path}`;
+}

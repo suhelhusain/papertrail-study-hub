@@ -102,9 +102,12 @@ export const finishUpload = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** A short-lived link that downloads the file under its original name. */
+/**
+ * A short-lived link to the file: by default it downloads under the original name;
+ * with `view` it serves the PDF for the on-page reader and lasts long enough to read it.
+ */
 export const getDownloadLink = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ id: z.string().uuid(), view: z.boolean().optional() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
@@ -115,7 +118,7 @@ export const getDownloadLink = createServerFn({ method: "POST" })
     if (!row) throw new Error("That file is no longer available.");
     const { data: signed, error } = await supabaseAdmin.storage
       .from(FILES_BUCKET)
-      .createSignedUrl(row.storage_path, 300, { download: row.filename });
+      .createSignedUrl(row.storage_path, data.view ? 3600 : 300, data.view ? undefined : { download: row.filename });
     if (error || !signed) {
       console.error("getDownloadLink failed", error);
       throw new Error("Couldn't open that file. Please try again.");

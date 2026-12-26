@@ -1,16 +1,18 @@
 import { queryOptions, useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { ArrowLeft, Download, FileText, Flame, NotebookText } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { PdfViewer } from "@/components/pdf-viewer";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { YEARS, getMaterials, getPapers, getQuestions, getSubject, getTrends } from "@/lib/data";
 
 import { formatSize, type StudyFile } from "@/lib/files";
-import { openDownload } from "@/lib/files-client";
+import { fileUrl, openDownload } from "@/lib/files-client";
 import { getDownloadLink, listSubjectFiles } from "@/lib/files.functions";
 
 const filesQuery = (subjectId: string) =>
@@ -78,44 +80,68 @@ function sampleFile() {
 
 function UploadedFiles({ files }: { files: StudyFile[] }) {
   const getLink = useServerFn(getDownloadLink);
+  const [reading, setReading] = useState<{ id: string; filename: string; url: string } | null>(null);
+  const onError = (error: unknown) =>
+    toast.error("That file didn't open", {
+      description: error instanceof Error && error.message ? error.message : "Please try again.",
+    });
   const download = useMutation({
     mutationFn: (id: string) => getLink({ data: { id } }),
     onSuccess: ({ path }) => openDownload(path),
-    onError: (error) =>
-      toast.error("That file didn't open", {
-        description: error instanceof Error && error.message ? error.message : "Please try again.",
-      }),
+    onError,
+  });
+  const read = useMutation({
+    mutationFn: (file: StudyFile) => getLink({ data: { id: file.id, view: true } }),
+    onSuccess: ({ path }, file) => setReading({ id: file.id, filename: file.filename, url: fileUrl(path) }),
+    onError,
   });
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {files.map((f) => (
-        <li
-          key={f.id}
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
-        >
-          <span className="flex size-12 items-center justify-center rounded-xl bg-secondary">
-            <FileText className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate font-medium" title={f.filename}>
-              {f.filename}
-            </p>
-            <p className="font-mono text-xs text-muted-foreground">{formatSize(f.sizeBytes)} · PDF</p>
-          </div>
-          <Button
-            variant="outline"
-            size="icon"
-            className="rounded-full"
-            aria-label={`Download ${f.filename}`}
-            disabled={download.isPending && download.variables === f.id}
-            onClick={() => download.mutate(f.id)}
+    <>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {files.map((f) => (
+          <li
+            key={f.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/60"
           >
-            <Download />
-          </Button>
-        </li>
-      ))}
-    </ul>
+            <button
+              type="button"
+              className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-xl text-left outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
+              aria-label={`Open ${f.filename}`}
+              disabled={read.isPending && read.variables?.id === f.id}
+              onClick={() => read.mutate(f)}
+            >
+              <span className="flex size-12 items-center justify-center rounded-xl bg-secondary">
+                <FileText className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium" title={f.filename}>
+                  {f.filename}
+                </span>
+                <span className="block font-mono text-xs text-muted-foreground">
+                  {formatSize(f.sizeBytes)} · PDF · tap to read
+                </span>
+              </span>
+            </button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              aria-label={`Download ${f.filename}`}
+              disabled={download.isPending && download.variables === f.id}
+              onClick={() => download.mutate(f.id)}
+            >
+              <Download />
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <PdfViewer
+        file={reading}
+        onClose={() => setReading(null)}
+        onDownload={() => reading && download.mutate(reading.id)}
+      />
+    </>
   );
 }
 
