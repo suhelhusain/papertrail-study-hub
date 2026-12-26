@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, FileText, Flame, Sparkles, TrendingUp, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock, FileText, Flame, Sparkles, TrendingUp, Upload } from "lucide-react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { CYCLES, SUBJECTS, getSubject, getTrends, type CycleId } from "@/lib/data";
+import { CYCLES, DATESHEET, EXAM_MONTH, EXAM_SESSION, SUBJECTS, getSubject, getTrends, type CycleId } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -109,6 +109,53 @@ function Home() {
             </div>
           )}
         </div>
+      </section>
+
+      <section id="datesheet" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+        <div className="flex items-center gap-3">
+          <CalendarDays className="size-7 shrink-0 text-primary" />
+          <h2 className="font-display text-3xl font-bold sm:text-4xl">Exam datesheet</h2>
+        </div>
+        <p className="mt-2 text-muted-foreground">
+          Semester end exams, first semester B.E. · {EXAM_SESSION}
+        </p>
+        <ol className="mt-8 divide-y rounded-2xl border bg-card">
+          {DATESHEET.map((d) => (
+            <li
+              key={d.day}
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6"
+            >
+              <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span className="font-display text-xl leading-none font-bold">{d.day}</span>
+                <span className="mt-1 font-mono text-[11px] uppercase">{EXAM_MONTH}</span>
+              </div>
+              <ul className="min-w-0 space-y-1">
+                {d.papers.map((p) => (
+                  <li key={p.title} className="font-medium">
+                    {p.subjectId ? (
+                      <Link
+                        to="/subjects/$subjectId"
+                        params={{ subjectId: p.subjectId }}
+                        className="underline-offset-4 hover:text-primary hover:underline"
+                      >
+                        {p.title}
+                      </Link>
+                    ) : (
+                      p.title
+                    )}
+                    {p.note && (
+                      <span className="ml-2 text-sm font-normal text-muted-foreground">({p.note})</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="col-start-2 flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:col-start-3">
+                <Clock className="size-3.5 shrink-0" />
+                {d.weekday} · {d.time}
+              </p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section id="subjects" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">

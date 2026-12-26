@@ -117,3 +117,70 @@ export function getQuestions(subject: Subject): ImportantQuestion[] {
     .filter((q) => q.years.length > 0)
     .sort((a, b) => b.years.length - a.years.length);
 }
+
+// Semester end exam datesheet (B.E. first semester, Dec 2026 / Jan 2027), from the university's time table.
+export type ExamDay = {
+  day: number;
+  weekday: string;
+  time: string;
+  papers: { title: string; subjectId?: string; note?: string }[];
+};
+
+export const EXAM_SESSION = "Dec 2026 / Jan 2027";
+export const EXAM_MONTH = "Jan";
+
+const LONG = "9:30 AM – 12:30 PM";
+const SHORT = "9:30 AM – 11:30 AM";
+
+export const DATESHEET: ExamDay[] = [
+  { day: 4, weekday: "Mon", time: LONG, papers: [{ title: "Engineering Mathematics - I", subjectId: "maths" }] },
+  {
+    day: 7,
+    weekday: "Thu",
+    time: LONG,
+    papers: [
+      { title: "Engineering Physics", subjectId: "physics" },
+      { title: "Biology for Engineers", note: "time to be announced" },
+    ],
+  },
+  { day: 8, weekday: "Fri", time: LONG, papers: [{ title: "Engineering Chemistry", subjectId: "chemistry" }] },
+  { day: 9, weekday: "Sat", time: LONG, papers: [{ title: "Elements of Electrical Engineering", subjectId: "electrical" }] },
+  { day: 11, weekday: "Mon", time: LONG, papers: [{ title: "Engineering Mechanics", subjectId: "mechanics" }] },
+  {
+    day: 12,
+    weekday: "Tue",
+    time: LONG,
+    papers: [
+      { title: "Elements of Mechanical Engineering", subjectId: "mechanical" },
+      { title: "Mechatronics and Robotics" },
+    ],
+  },
+  { day: 13, weekday: "Wed", time: LONG, papers: [{ title: "Elements of Electronics Engineering", subjectId: "electronics" }] },
+  {
+    day: 14,
+    weekday: "Thu",
+    time: LONG,
+    papers: [
+      { title: "C Programming", subjectId: "c-programming" },
+      { title: "Python Programming", subjectId: "python" },
+      { title: "Introduction to Programming" },
+    ],
+  },
+  {
+    day: 16,
+    weekday: "Sat",
+    time: SHORT,
+    papers: [
+      { title: "Introduction to Cyber Security", subjectId: "cyber-security" },
+      { title: "Web Technology", subjectId: "web-tech" },
+      { title: "Environmental Studies" },
+    ],
+  },
+  { day: 18, weekday: "Mon", time: SHORT, papers: [{ title: "Innovation & Design Thinking" }] },
+  {
+    day: 19,
+    weekday: "Tue",
+    time: SHORT,
+    papers: [{ title: "Communication English / Functional English", subjectId: "english" }],
+  },
+];

@@ -33,6 +33,11 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           <Button asChild variant="ghost" size="sm">
+            <Link to="/" hash="datesheet">
+              Datesheet
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
             <Link to="/" hash="subjects">
               Subjects
             </Link>
