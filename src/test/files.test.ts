@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { getSubject } from "@/lib/data";
-import { MAX_FILE_BYTES, routeByFolders, storagePath, uploadProblem } from "@/lib/files";
+import { getSubject, SUBJECTS } from "@/lib/data";
+import { MAX_FILE_BYTES, isPublicStudyFile, routeByFolders, storagePath, uploadProblem } from "@/lib/files";
 import { passcodeMatches } from "@/lib/files.server";
 
 describe("uploaded files", () => {
+  it("keeps papers and material for every supported subject publicly accessible", () => {
+    for (const subject of SUBJECTS) {
+      for (const category of ["papers", "material"]) {
+        expect(isPublicStudyFile({ cycle: subject.cycle, subject_id: subject.id, category })).toBe(true);
+      }
+    }
+  });
+
+  it("does not expose files outside the educational catalog", () => {
+    expect(isPublicStudyFile({ cycle: "physics", subject_id: "python", category: "private" })).toBe(false);
+    expect(isPublicStudyFile({ cycle: "physics", subject_id: "unknown", category: "papers" })).toBe(false);
+    expect(isPublicStudyFile({ cycle: "chemistry", subject_id: "python", category: "papers" })).toBe(false);
+  });
+
   it("stores a file under its cycle and subject folders with its original name", () => {
     const python = getSubject("python")!;
     expect(storagePath(python, "papers", "End Sem 2024.pdf")).toBe("physics/python/papers/End Sem 2024.pdf");

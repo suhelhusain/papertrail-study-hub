@@ -18,6 +18,14 @@ export type StudyFile = {
   createdAt: string;
 };
 
+/** Keep in sync with the public study_files read policy: only the educational catalog is public. */
+export function isPublicStudyFile(file: { cycle: string; subject_id: string; category: string }): boolean {
+  return (
+    CATEGORIES.some((category) => category.id === file.category) &&
+    SUBJECTS.some((subject) => subject.id === file.subject_id && subject.cycle === file.cycle)
+  );
+}
+
 export function isPdfName(name: string): boolean {
   return /\.pdf$/i.test(name.trim());
 }

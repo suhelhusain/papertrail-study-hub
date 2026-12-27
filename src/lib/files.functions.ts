@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { getSubject } from "./data";
-import { FILES_BUCKET, MAX_FILE_BYTES, isPdfName, storagePath, type FileCategory, type StudyFile } from "./files";
+import { FILES_BUCKET, MAX_FILE_BYTES, isPdfName, isPublicStudyFile, storagePath, type FileCategory, type StudyFile } from "./files";
 import { passcodeMatches, publicClient, requirePasscode } from "./files.server";
 
 const categorySchema = z.enum(["papers", "material"]);
@@ -110,12 +110,13 @@ export const getDownloadLink = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id: z.string().uuid(), view: z.boolean().optional() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
+    // Read under the public catalog policy before issuing a privileged storage link.
+    const { data: row } = await publicClient()
       .from("study_files")
-      .select("filename, storage_path")
+      .select("filename, storage_path, cycle, subject_id, category")
       .eq("id", data.id)
       .maybeSingle();
-    if (!row) throw new Error("That file is no longer available.");
+    if (!row || !isPublicStudyFile(row)) throw new Error("That file is no longer available.");
     const { data: signed, error } = await supabaseAdmin.storage
       .from(FILES_BUCKET)
       .createSignedUrl(row.storage_path, data.view ? 3600 : 300, data.view ? undefined : { download: row.filename });

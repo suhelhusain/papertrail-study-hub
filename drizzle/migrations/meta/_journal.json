@@ -8,6 +8,13 @@
       "when": 1798010147651,
       "tag": "0000_create_study_files",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798384100480,
+      "tag": "0001_scope_public_study_file_catalog",
+      "breakpoints": true
     }
   ]
 }

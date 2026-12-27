@@ -33,3 +33,4 @@ use the editor.
 
 - PDFs live in the private `study-files` storage bucket under `cycle/subject/section/filename`, listed in the `study_files` table; the browser never writes to either directly. Uploads use a one-time signed ticket from a server function, downloads a short-lived signed link. Why: no storage policies to maintain, and access can be tightened in one place.
 - Every server function that writes files checks the admin passcode (`UPLOAD_PASSCODE` secret) itself via `requirePasscode`; the passcode screen on `/upload` is only a convenience. Why: server functions are callable directly, so the page alone protects nothing.
+- Keep the public study-files policy and `isPublicStudyFile` aligned with supported subject/cycle pairs and categories; download lookups use the public client before signing storage links. Why: privileged link creation must not bypass catalog visibility.
