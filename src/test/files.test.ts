@@ -14,14 +14,15 @@ describe("uploaded files", () => {
   });
 
   it("does not expose files outside the educational catalog", () => {
-    expect(isPublicStudyFile({ cycle: "physics", subject_id: "python", category: "private" })).toBe(false);
-    expect(isPublicStudyFile({ cycle: "physics", subject_id: "unknown", category: "papers" })).toBe(false);
-    expect(isPublicStudyFile({ cycle: "chemistry", subject_id: "python", category: "papers" })).toBe(false);
+    expect(getSubject("physics")).toBeUndefined();
+    expect(isPublicStudyFile({ cycle: "chemistry", subject_id: "maths", category: "private" })).toBe(false);
+    expect(isPublicStudyFile({ cycle: "chemistry", subject_id: "unknown", category: "papers" })).toBe(false);
+    expect(isPublicStudyFile({ cycle: "physics", subject_id: "python", category: "papers" })).toBe(false);
   });
 
   it("stores a file under its cycle and subject folders with its original name", () => {
-    const python = getSubject("python")!;
-    expect(storagePath(python, "papers", "End Sem 2024.pdf")).toBe("physics/python/papers/End Sem 2024.pdf");
+    const maths = getSubject("maths")!;
+    expect(storagePath(maths, "papers", "End Sem 2024.pdf")).toBe("chemistry/maths/papers/End Sem 2024.pdf");
     expect(storagePath(getSubject("maths")!, "material", "Unit-1 notes.pdf")).toBe(
       "chemistry/maths/material/Unit-1 notes.pdf",
     );
@@ -41,16 +42,17 @@ describe("uploaded files", () => {
   });
 
   it("sends each PDF of a dropped folder to the subject its subfolder is named after", () => {
-    expect(routeByFolders(["Sem 1", "Python"], "papers").subject?.id).toBe("python");
+    expect(routeByFolders(["Sem 1", "Chemistry"], "papers").subject?.id).toBe("chemistry");
     expect(routeByFolders(["Sem 1", "Web Technology"], "papers").subject?.id).toBe("web-tech");
-    expect(routeByFolders(["Mathematics-2", "2024"], "papers").subject?.id).toBe("maths-2");
+    expect(routeByFolders(["Mathematics", "2024"], "papers").subject?.id).toBe("maths");
+    expect(routeByFolders(["Sem 1", "Python"], "papers").subject).toBeUndefined();
     expect(routeByFolders(["Maths PYQ"], "material")).toMatchObject({ subject: { id: "maths" }, category: "papers" });
-    // A cycle folder called Physics must not swallow the subjects inside it.
-    expect(routeByFolders(["Physics", "C Programming", "Notes"], "papers")).toMatchObject({
-      subject: { id: "c-programming" },
+    // A cycle folder must not swallow the subjects inside it.
+    expect(routeByFolders(["Chemistry", "Web Tech", "Notes"], "papers")).toMatchObject({
+      subject: { id: "web-tech" },
       category: "material",
     });
-    expect(routeByFolders(["Physics cycle", "Holiday photos"], "papers").subject).toBeUndefined();
+    expect(routeByFolders(["Chemistry cycle", "Holiday photos"], "papers").subject).toBeUndefined();
     expect(routeByFolders([], "papers").subject).toBeUndefined();
   });
 });

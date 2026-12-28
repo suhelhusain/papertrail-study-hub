@@ -1,13 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock, FileText, Flame, Sparkles, TrendingUp, Upload } from "lucide-react";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { CYCLES, DATESHEET, EXAM_MONTH, EXAM_SESSION, SUBJECTS, getSubject, getTrends, type CycleId } from "@/lib/data";
-import { cn } from "@/lib/utils";
+import { DATESHEET, EXAM_MONTH, EXAM_SESSION, SUBJECTS, getSubject, getTrends } from "@/lib/data";
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ cycle: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "PaperTrail — past papers, notes and exam trends for our batch" },
@@ -19,7 +16,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "PaperTrail — past papers, notes and exam trends" },
       {
         property: "og:description",
-        content: "Every past paper and every pattern, for the Chemistry and Physics cycles.",
+        content: "Every past paper and every pattern, for the Chemistry cycle.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,10 +32,8 @@ const STEPS = [
 ];
 
 function Home() {
-  const search = Route.useSearch();
-  const cycle: CycleId = search.cycle === "physics" ? "physics" : "chemistry";
-  const subjects = SUBJECTS.filter((s) => s.cycle === cycle);
-  const demo = getSubject("physics");
+  const subjects = SUBJECTS;
+  const demo = getSubject("chemistry");
   const hot = demo ? [...getTrends(demo)].sort((a, b) => b.score - a.score).slice(0, 4) : [];
 
   return (
@@ -50,7 +45,7 @@ function Home() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1 font-mono text-xs text-muted-foreground">
               <span className="size-1.5 rounded-full bg-primary" />
-              Year 1 · 14 subjects · 2 cycles
+              Year 1 · 7 subjects
             </p>
             <h1 className="mt-6 font-display text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl">
               Every past paper. <span className="text-primary">Every pattern.</span>
@@ -159,30 +154,9 @@ function Home() {
       </section>
 
       <section id="subjects" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="font-display text-3xl font-bold sm:text-4xl">Choose your cycle</h2>
-            <p className="mt-2 text-muted-foreground">Then open a subject to see papers, notes and trends.</p>
-          </div>
-          <div className="inline-flex self-start rounded-full border bg-card p-1">
-            {CYCLES.map((c) => (
-              <Link
-                key={c.id}
-                to="/"
-                search={{ cycle: c.id }}
-                hash="subjects"
-                resetScroll={false}
-                className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                  c.id === cycle
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {c.name}
-              </Link>
-            ))}
-          </div>
+        <div>
+          <h2 className="font-display text-3xl font-bold sm:text-4xl">Choose your subject</h2>
+          <p className="mt-2 text-muted-foreground">Open a subject to see papers, notes and trends.</p>
         </div>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -195,10 +169,7 @@ function Home() {
               >
                 <div className="flex items-start justify-between">
                   <span
-                    className={cn(
-                      "flex size-12 items-center justify-center rounded-xl font-mono text-sm font-medium",
-                      cycle === "chemistry" ? "bg-chem/15 text-chem" : "bg-phys/15 text-phys",
-                    )}
+                    className="flex size-12 items-center justify-center rounded-xl bg-chem/15 font-mono text-sm font-medium text-chem"
                   >
                     {s.code}
                   </span>

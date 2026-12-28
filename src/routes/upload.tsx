@@ -317,7 +317,7 @@ function Uploader({ passcode }: { passcode: string }) {
             </p>
             {byFolder && (
               <p className="max-w-md text-sm text-muted-foreground">
-                Each PDF goes to the subject its folder is named after, such as Maths, Python or Web Tech.
+                Each PDF goes to the subject its folder is named after, such as Maths, Chemistry or Web Tech.
               </p>
             )}
             {subject && (

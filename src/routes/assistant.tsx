@@ -27,9 +27,9 @@ export const Route = createFileRoute("/assistant")({
 });
 
 const SUGGESTIONS = [
-  "What should I revise first for Physics?",
-  "Which Python topics repeat every year?",
-  "Give me 5 likely questions on Laplace transforms",
+  "What should I revise first for Chemistry?",
+  "Which Web Tech topics repeat every year?",
+  "Give me 5 likely questions on electrochemistry",
 ];
 
 function Assistant() {
@@ -54,14 +54,14 @@ function Assistant() {
 
         <div className="mt-8 space-y-4 rounded-3xl border bg-card p-5 sm:p-6">
           <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-3 text-primary-foreground">
-            What should I revise first for Physics?
+            What should I revise first for Chemistry?
           </p>
           <div className="max-w-[90%] rounded-2xl rounded-bl-sm bg-secondary px-4 py-3">
             <p>Start with these — they came up most in the last three years:</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>Lasers and optical fibres</li>
-              <li>Quantum mechanics</li>
-              <li>Interference and diffraction</li>
+              <li>Electrochemistry</li>
+              <li>Corrosion and its control</li>
+              <li>Polymers</li>
             </ol>
             <p className="mt-2 text-sm text-muted-foreground">Sample answer for the prototype.</p>
           </div>

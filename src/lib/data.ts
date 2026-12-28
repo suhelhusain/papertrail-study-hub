@@ -1,6 +1,6 @@
 // Sample content for the prototype. Real papers, notes and AI results replace this later.
 
-export type CycleId = "chemistry" | "physics";
+export type CycleId = "chemistry";
 
 export type Subject = {
   id: string;
@@ -15,7 +15,6 @@ export const SITE_NAME = "PaperTrail";
 
 export const CYCLES: { id: CycleId; name: string; tagline: string }[] = [
   { id: "chemistry", name: "Chemistry cycle", tagline: "7 subjects" },
-  { id: "physics", name: "Physics cycle", tagline: "7 subjects" },
 ];
 
 export const SUBJECTS: Subject[] = [
@@ -26,13 +25,6 @@ export const SUBJECTS: Subject[] = [
   { id: "cyber-security", name: "Cyber Security", code: "CS", cycle: "chemistry", blurb: "Threats, crypto and cyber law.", topics: ["Types of cyber attacks", "Cryptography basics", "Network security", "Malware and phishing", "Cyber laws and ethics"] },
   { id: "web-tech", name: "Web Tech", code: "WT", cycle: "chemistry", blurb: "HTML, CSS and JavaScript.", topics: ["HTML structure and forms", "CSS selectors and layout", "JavaScript fundamentals", "DOM and events", "Client and server basics"] },
   { id: "english", name: "English", code: "EN", cycle: "chemistry", blurb: "Grammar, writing and speaking.", topics: ["Grammar and usage", "Reading comprehension", "Report and letter writing", "Vocabulary building", "Presentation skills"] },
-  { id: "physics", name: "Physics", code: "PH", cycle: "physics", blurb: "Optics, quantum and lasers.", topics: ["Interference and diffraction", "Quantum mechanics", "Lasers and optical fibres", "Semiconductor physics", "Electromagnetic theory"] },
-  { id: "mechanical", name: "Mechanical", code: "MC", cycle: "physics", blurb: "Thermodynamics and machines.", topics: ["Laws of thermodynamics", "IC engines", "Power transmission", "Manufacturing processes", "Refrigeration and air conditioning"] },
-  { id: "maths-2", name: "Mathematics-2", code: "M2", cycle: "physics", blurb: "ODEs, Laplace and vectors.", topics: ["Ordinary differential equations", "Laplace transforms", "Vector calculus", "Fourier series", "Complex numbers"] },
-  { id: "iot", name: "IoT", code: "IO", cycle: "physics", blurb: "Sensors, boards and protocols.", topics: ["IoT architecture", "Sensors and actuators", "Arduino and Raspberry Pi", "Communication protocols", "IoT applications"] },
-  { id: "electrical", name: "Electrical", code: "EE", cycle: "physics", blurb: "Circuits, AC and machines.", topics: ["DC circuit analysis", "AC fundamentals", "Three-phase systems", "Transformers", "DC and AC machines"] },
-  { id: "python", name: "Python", code: "PY", cycle: "physics", blurb: "From variables to files.", topics: ["Data types and operators", "Control flow and loops", "Functions and modules", "Lists, tuples and dictionaries", "File handling and exceptions"] },
-  { id: "c-programming", name: "C Programming", code: "C", cycle: "physics", blurb: "Pointers, arrays and structs.", topics: ["Operators and expressions", "Loops and decision making", "Arrays and strings", "Pointers", "Structures and file handling"] },
 ];
 
 export const YEARS = [2021, 2022, 2023, 2024, 2025] as const;
@@ -139,19 +131,16 @@ export const DATESHEET: ExamDay[] = [
     weekday: "Thu",
     time: LONG,
     papers: [
-      { title: "Engineering Physics", subjectId: "physics" },
       { title: "Biology for Engineers", note: "time to be announced" },
     ],
   },
   { day: 8, weekday: "Fri", time: LONG, papers: [{ title: "Engineering Chemistry", subjectId: "chemistry" }] },
-  { day: 9, weekday: "Sat", time: LONG, papers: [{ title: "Elements of Electrical Engineering", subjectId: "electrical" }] },
   { day: 11, weekday: "Mon", time: LONG, papers: [{ title: "Engineering Mechanics", subjectId: "mechanics" }] },
   {
     day: 12,
     weekday: "Tue",
     time: LONG,
     papers: [
-      { title: "Elements of Mechanical Engineering", subjectId: "mechanical" },
       { title: "Mechatronics and Robotics" },
     ],
   },
@@ -161,8 +150,6 @@ export const DATESHEET: ExamDay[] = [
     weekday: "Thu",
     time: LONG,
     papers: [
-      { title: "C Programming", subjectId: "c-programming" },
-      { title: "Python Programming", subjectId: "python" },
       { title: "Introduction to Programming" },
     ],
   },

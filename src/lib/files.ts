@@ -40,7 +40,7 @@ export function storageSafeName(filename: string): string {
   return cleaned.replace(/^\.+/, "") || "file.pdf";
 }
 
-/** Files live in cycle/subject/section folders, e.g. physics/python/papers/End Sem 2024.pdf */
+/** Files live in cycle/subject/section folders, e.g. chemistry/maths/papers/End Sem 2024.pdf */
 export function storagePath(subject: Pick<Subject, "id" | "cycle">, category: FileCategory, filename: string): string {
   return `${subject.cycle}/${subject.id}/${category}/${storageSafeName(filename)}`;
 }
@@ -61,12 +61,8 @@ export function formatSize(bytes: number): string {
 // Other names a subject's folder is likely to have, written the way squash() leaves them.
 const SUBJECT_ALIASES: Record<string, string[]> = {
   maths: ["math", "mathematics", "maths1", "math1", "mathematics1", "m1"],
-  "maths-2": ["maths2", "math2", "mathematics2", "m2"],
   "web-tech": ["webtechnology", "webtechnologies", "web"],
   "cyber-security": ["cyber"],
-  iot: ["internetofthings"],
-  "c-programming": ["c", "clanguage", "cprog", "programminginc"],
-  python: ["pythonprogramming"],
 };
 
 const PAPER_WORDS = /papers?|pyqs?|previousyears?|questions?|exams?|midsem|endsem/g;
@@ -86,7 +82,7 @@ function subjectByKey(key: string): Subject | undefined {
   );
 }
 
-/** The subject a folder is named after, e.g. "Web Technology", "Engineering Physics" or "Maths PYQ". */
+/** The subject a folder is named after, e.g. "Web Technology", "Engineering Chemistry" or "Maths PYQ". */
 export function subjectForFolder(folderName: string): Subject | undefined {
   const key = squash(folderName);
   const trimmed = key.replace(/^(engineering|basic|applied)/, "").replace(/engineering$/, "");

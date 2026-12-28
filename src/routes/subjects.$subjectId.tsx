@@ -168,7 +168,6 @@ function SubjectPage() {
       <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           to="/"
-          search={{ cycle: subject.cycle }}
           hash="subjects"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
