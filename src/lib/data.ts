@@ -18,13 +18,104 @@ export const CYCLES: { id: CycleId; name: string; tagline: string }[] = [
 ];
 
 export const SUBJECTS: Subject[] = [
-  { id: "maths", name: "Maths", code: "MA", cycle: "chemistry", blurb: "Calculus, matrices and series.", topics: ["Differential calculus", "Matrices and eigenvalues", "Partial differentiation", "Infinite series", "Multiple integrals"] },
-  { id: "chemistry", name: "Chemistry", code: "CH", cycle: "chemistry", blurb: "Electrochemistry to polymers.", topics: ["Electrochemistry", "Corrosion and its control", "Polymers", "Water treatment", "Spectroscopy"] },
-  { id: "electronics", name: "Electronics", code: "EC", cycle: "chemistry", blurb: "Diodes, transistors and logic.", topics: ["PN junction diode", "Rectifiers and filters", "BJT biasing", "Operational amplifiers", "Logic gates and Boolean algebra"] },
-  { id: "mechanics", name: "Mechanics", code: "ME", cycle: "chemistry", blurb: "Forces, friction and motion.", topics: ["Force systems and resultants", "Equilibrium of rigid bodies", "Friction", "Centroid and moment of inertia", "Kinematics of particles"] },
-  { id: "cyber-security", name: "Cyber Security", code: "CS", cycle: "chemistry", blurb: "Threats, crypto and cyber law.", topics: ["Types of cyber attacks", "Cryptography basics", "Network security", "Malware and phishing", "Cyber laws and ethics"] },
-  { id: "web-tech", name: "Web Tech", code: "WT", cycle: "chemistry", blurb: "HTML, CSS and JavaScript.", topics: ["HTML structure and forms", "CSS selectors and layout", "JavaScript fundamentals", "DOM and events", "Client and server basics"] },
-  { id: "english", name: "English", code: "EN", cycle: "chemistry", blurb: "Grammar, writing and speaking.", topics: ["Grammar and usage", "Reading comprehension", "Report and letter writing", "Vocabulary building", "Presentation skills"] },
+  {
+    id: "maths",
+    name: "Maths",
+    code: "MA",
+    cycle: "chemistry",
+    blurb: "Calculus, matrices and series.",
+    topics: [
+      "Differential calculus",
+      "Matrices and eigenvalues",
+      "Partial differentiation",
+      "Infinite series",
+      "Multiple integrals",
+    ],
+  },
+  {
+    id: "chemistry",
+    name: "Chemistry",
+    code: "CH",
+    cycle: "chemistry",
+    blurb: "Electrochemistry to polymers.",
+    topics: [
+      "Electrochemistry",
+      "Corrosion and its control",
+      "Polymers",
+      "Water treatment",
+      "Spectroscopy",
+    ],
+  },
+  {
+    id: "electronics",
+    name: "Electronics",
+    code: "EC",
+    cycle: "chemistry",
+    blurb: "Diodes, transistors and logic.",
+    topics: [
+      "PN junction diode",
+      "Rectifiers and filters",
+      "BJT biasing",
+      "Operational amplifiers",
+      "Logic gates and Boolean algebra",
+    ],
+  },
+  {
+    id: "mechanics",
+    name: "Mechanics",
+    code: "ME",
+    cycle: "chemistry",
+    blurb: "Forces, friction and motion.",
+    topics: [
+      "Force systems and resultants",
+      "Equilibrium of rigid bodies",
+      "Friction",
+      "Centroid and moment of inertia",
+      "Kinematics of particles",
+    ],
+  },
+  {
+    id: "cyber-security",
+    name: "Cyber Security",
+    code: "CS",
+    cycle: "chemistry",
+    blurb: "Threats, crypto and cyber law.",
+    topics: [
+      "Types of cyber attacks",
+      "Cryptography basics",
+      "Network security",
+      "Malware and phishing",
+      "Cyber laws and ethics",
+    ],
+  },
+  {
+    id: "web-tech",
+    name: "Web Tech",
+    code: "WT",
+    cycle: "chemistry",
+    blurb: "HTML, CSS and JavaScript.",
+    topics: [
+      "HTML structure and forms",
+      "CSS selectors and layout",
+      "JavaScript fundamentals",
+      "DOM and events",
+      "Client and server basics",
+    ],
+  },
+  {
+    id: "english",
+    name: "English",
+    code: "EN",
+    cycle: "chemistry",
+    blurb: "Grammar, writing and speaking.",
+    topics: [
+      "Grammar and usage",
+      "Reading comprehension",
+      "Report and letter writing",
+      "Vocabulary building",
+      "Presentation skills",
+    ],
+  },
 ];
 
 export const YEARS = [2021, 2022, 2023, 2024, 2025] as const;
@@ -58,7 +149,13 @@ export function getTrends(subject: Subject): TopicTrend[] {
   });
 }
 
-export type Paper = { id: string; year: number; exam: "Mid Sem" | "End Sem"; marks: number; pages: number };
+export type Paper = {
+  id: string;
+  year: number;
+  exam: "Mid Sem" | "End Sem";
+  marks: number;
+  pages: number;
+};
 
 export function getPapers(subject: Subject): Paper[] {
   return [...YEARS].reverse().flatMap((year) =>
@@ -72,7 +169,12 @@ export function getPapers(subject: Subject): Paper[] {
   );
 }
 
-export type Material = { id: string; title: string; kind: "Notes" | "Formula sheet" | "Syllabus"; pages: number };
+export type Material = {
+  id: string;
+  title: string;
+  kind: "Notes" | "Formula sheet" | "Syllabus";
+  pages: number;
+};
 
 export function getMaterials(subject: Subject): Material[] {
   return [
@@ -83,11 +185,23 @@ export function getMaterials(subject: Subject): Material[] {
       kind: "Notes" as const,
       pages: 12 + (hash(topic) % 20),
     })),
-    { id: `${subject.id}-formulas`, title: "One-page revision sheet", kind: "Formula sheet", pages: 1 },
+    {
+      id: `${subject.id}-formulas`,
+      title: "One-page revision sheet",
+      kind: "Formula sheet",
+      pages: 1,
+    },
   ];
 }
 
-export type ImportantQuestion = { id: string; text: string; topic: string; unit: number; marks: number; years: number[] };
+export type ImportantQuestion = {
+  id: string;
+  text: string;
+  topic: string;
+  unit: number;
+  marks: number;
+  years: number[];
+};
 
 const QUESTION_SHAPES = [
   (t: string) => `Explain ${t.toLowerCase()} with a neat diagram or worked example.`,
@@ -125,33 +239,47 @@ const LONG = "9:30 AM – 12:30 PM";
 const SHORT = "9:30 AM – 11:30 AM";
 
 export const DATESHEET: ExamDay[] = [
-  { day: 4, weekday: "Mon", time: LONG, papers: [{ title: "Engineering Mathematics - I", subjectId: "maths" }] },
+  {
+    day: 4,
+    weekday: "Mon",
+    time: LONG,
+    papers: [{ title: "Engineering Mathematics - I", subjectId: "maths" }],
+  },
   {
     day: 7,
     weekday: "Thu",
     time: LONG,
-    papers: [
-      { title: "Biology for Engineers", note: "time to be announced" },
-    ],
+    papers: [{ title: "Biology for Engineers", note: "time to be announced" }],
   },
-  { day: 8, weekday: "Fri", time: LONG, papers: [{ title: "Engineering Chemistry", subjectId: "chemistry" }] },
-  { day: 11, weekday: "Mon", time: LONG, papers: [{ title: "Engineering Mechanics", subjectId: "mechanics" }] },
+  {
+    day: 8,
+    weekday: "Fri",
+    time: LONG,
+    papers: [{ title: "Engineering Chemistry", subjectId: "chemistry" }],
+  },
+  {
+    day: 11,
+    weekday: "Mon",
+    time: LONG,
+    papers: [{ title: "Engineering Mechanics", subjectId: "mechanics" }],
+  },
   {
     day: 12,
     weekday: "Tue",
     time: LONG,
-    papers: [
-      { title: "Mechatronics and Robotics" },
-    ],
+    papers: [{ title: "Mechatronics and Robotics" }],
   },
-  { day: 13, weekday: "Wed", time: LONG, papers: [{ title: "Elements of Electronics Engineering", subjectId: "electronics" }] },
+  {
+    day: 13,
+    weekday: "Wed",
+    time: LONG,
+    papers: [{ title: "Elements of Electronics Engineering", subjectId: "electronics" }],
+  },
   {
     day: 14,
     weekday: "Thu",
     time: LONG,
-    papers: [
-      { title: "Introduction to Programming" },
-    ],
+    papers: [{ title: "Introduction to Programming" }],
   },
   {
     day: 16,

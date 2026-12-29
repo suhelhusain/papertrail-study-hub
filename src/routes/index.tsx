@@ -1,5 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, CalendarDays, Clock, FileText, Flame, Sparkles, TrendingUp, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Clock,
+  FileText,
+  Flame,
+  Sparkles,
+  TrendingUp,
+  Upload,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DATESHEET, EXAM_MONTH, EXAM_SESSION, SUBJECTS, getSubject, getTrends } from "@/lib/data";
@@ -26,9 +36,21 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { icon: Upload, title: "Papers go in", text: "Past papers and notes are uploaded once, subject by subject." },
-  { icon: Sparkles, title: "AI reads them", text: "Every question is sorted by unit, topic and marks." },
-  { icon: TrendingUp, title: "Patterns come out", text: "You see what repeats, and what's likely to show up next." },
+  {
+    icon: Upload,
+    title: "Papers go in",
+    text: "Past papers and notes are uploaded once, subject by subject.",
+  },
+  {
+    icon: Sparkles,
+    title: "AI reads them",
+    text: "Every question is sorted by unit, topic and marks.",
+  },
+  {
+    icon: TrendingUp,
+    title: "Patterns come out",
+    text: "You see what repeats, and what's likely to show up next.",
+  },
 ];
 
 function Home() {
@@ -77,7 +99,9 @@ function Home() {
                   <Flame className="size-4 text-primary" />
                   TREND RADAR · {demo.name.toUpperCase()}
                 </p>
-                <span className="rounded-full bg-violet/20 px-2.5 py-0.5 font-mono text-xs">sample</span>
+                <span className="rounded-full bg-violet/20 px-2.5 py-0.5 font-mono text-xs">
+                  sample
+                </span>
               </div>
               <ul className="mt-6 space-y-5">
                 {hot.map((t) => (
@@ -87,7 +111,10 @@ function Home() {
                       <span className="shrink-0 font-mono text-sm text-primary">{t.score}%</span>
                     </div>
                     <div className="mt-2 h-2 rounded-full bg-secondary">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${t.score}%` }} />
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${t.score}%` }}
+                      />
                     </div>
                   </li>
                 ))}
@@ -139,7 +166,9 @@ function Home() {
                       p.title
                     )}
                     {p.note && (
-                      <span className="ml-2 text-sm font-normal text-muted-foreground">({p.note})</span>
+                      <span className="ml-2 text-sm font-normal text-muted-foreground">
+                        ({p.note})
+                      </span>
                     )}
                   </li>
                 ))}
@@ -156,7 +185,9 @@ function Home() {
       <section id="subjects" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
         <div>
           <h2 className="font-display text-3xl font-bold sm:text-4xl">Choose your subject</h2>
-          <p className="mt-2 text-muted-foreground">Open a subject to see papers, notes and trends.</p>
+          <p className="mt-2 text-muted-foreground">
+            Open a subject to see papers, notes and trends.
+          </p>
         </div>
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -168,9 +199,7 @@ function Home() {
                 className="group flex h-full flex-col rounded-2xl border bg-card p-5 transition-all hover:-translate-y-1 hover:border-primary/60 hover:shadow-glow"
               >
                 <div className="flex items-start justify-between">
-                  <span
-                    className="flex size-12 items-center justify-center rounded-xl bg-chem/15 font-mono text-sm font-medium text-chem"
-                  >
+                  <span className="flex size-12 items-center justify-center rounded-xl bg-chem/15 font-mono text-sm font-medium text-chem">
                     {s.code}
                   </span>
                   <ArrowUpRight className="size-5 text-muted-foreground transition-colors group-hover:text-primary" />

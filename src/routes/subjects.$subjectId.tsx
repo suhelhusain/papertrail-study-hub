@@ -56,7 +56,10 @@ export const Route = createFileRoute("/subjects/$subjectId")({
     <Fallback title="We couldn't find that subject" text="It may have been renamed or removed." />
   ),
   errorComponent: ({ error }: ErrorComponentProps) => (
-    <Fallback title="This subject didn't load" text={error instanceof Error ? error.message : "Please try again."} />
+    <Fallback
+      title="This subject didn't load"
+      text={error instanceof Error ? error.message : "Please try again."}
+    />
   ),
 });
 
@@ -80,7 +83,9 @@ function sampleFile() {
 
 function UploadedFiles({ files }: { files: StudyFile[] }) {
   const getLink = useServerFn(getDownloadLink);
-  const [reading, setReading] = useState<{ id: string; filename: string; url: string } | null>(null);
+  const [reading, setReading] = useState<{ id: string; filename: string; url: string } | null>(
+    null,
+  );
   const onError = (error: unknown) =>
     toast.error("That file didn't open", {
       description: error instanceof Error && error.message ? error.message : "Please try again.",
@@ -92,7 +97,8 @@ function UploadedFiles({ files }: { files: StudyFile[] }) {
   });
   const read = useMutation({
     mutationFn: (file: StudyFile) => getLink({ data: { id: file.id, view: true } }),
-    onSuccess: ({ path }, file) => setReading({ id: file.id, filename: file.filename, url: fileUrl(path) }),
+    onSuccess: ({ path }, file) =>
+      setReading({ id: file.id, filename: file.filename, url: fileUrl(path) }),
     onError,
   });
 
@@ -180,7 +186,9 @@ function SubjectPage() {
             <p className="font-mono text-xs text-muted-foreground uppercase">
               Year 1 · {subject.cycle} cycle
             </p>
-            <h1 className="mt-2 font-display text-5xl font-extrabold sm:text-6xl">{subject.name}</h1>
+            <h1 className="mt-2 font-display text-5xl font-extrabold sm:text-6xl">
+              {subject.name}
+            </h1>
             <p className="mt-2 text-muted-foreground">{subject.blurb}</p>
           </div>
           <dl className="flex gap-6 font-mono text-sm">
@@ -201,86 +209,119 @@ function SubjectPage() {
 
         <Tabs
           value={tab}
-          onValueChange={(value) => navigate({ to: ".", search: { tab: value }, resetScroll: false })}
+          onValueChange={(value) =>
+            navigate({ to: ".", search: { tab: value }, resetScroll: false })
+          }
           className="mt-10"
         >
           <TabsList className="h-auto flex-wrap justify-start rounded-full p-1">
-            <TabsTrigger value="papers" className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Past papers</TabsTrigger>
-            <TabsTrigger value="material" className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Study material</TabsTrigger>
-            <TabsTrigger value="questions" className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Important questions</TabsTrigger>
-            <TabsTrigger value="trends" className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Trends</TabsTrigger>
+            <TabsTrigger
+              value="papers"
+              className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Past papers
+            </TabsTrigger>
+            <TabsTrigger
+              value="material"
+              className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Study material
+            </TabsTrigger>
+            <TabsTrigger
+              value="questions"
+              className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Important questions
+            </TabsTrigger>
+            <TabsTrigger
+              value="trends"
+              className="rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Trends
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="papers" className="mt-6">
-            {uploadedPapers.length > 0 ? <UploadedFiles files={uploadedPapers} /> : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {papers.map((p) => (
-                <li
-                  key={p.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
-                >
-                  <span className="flex size-12 items-center justify-center rounded-xl bg-secondary font-mono text-sm">
-                    {String(p.year).slice(2)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">
-                      {p.exam} {p.year}
-                    </p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {p.marks} marks · {p.pages} pages · PDF
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="rounded-full"
-                    aria-label={`Download ${p.exam} ${p.year}`}
-                    onClick={sampleFile}
+            {uploadedPapers.length > 0 ? (
+              <UploadedFiles files={uploadedPapers} />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {papers.map((p) => (
+                  <li
+                    key={p.id}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
                   >
-                    <Download />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                    <span className="flex size-12 items-center justify-center rounded-xl bg-secondary font-mono text-sm">
+                      {String(p.year).slice(2)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">
+                        {p.exam} {p.year}
+                      </p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {p.marks} marks · {p.pages} pages · PDF
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-full"
+                      aria-label={`Download ${p.exam} ${p.year}`}
+                      onClick={sampleFile}
+                    >
+                      <Download />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             )}
           </TabsContent>
 
           <TabsContent value="material" className="mt-6">
-            {uploadedMaterial.length > 0 ? <UploadedFiles files={uploadedMaterial} /> : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {materials.map((m) => (
-                <li
-                  key={m.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
-                >
-                  <span className="flex size-12 items-center justify-center rounded-xl bg-violet/20">
-                    {m.kind === "Notes" ? <NotebookText className="size-5" /> : <FileText className="size-5" />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{m.title}</p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {m.kind} · {m.pages} {m.pages === 1 ? "page" : "pages"}
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="rounded-full"
-                    aria-label={`Download ${m.title}`}
-                    onClick={sampleFile}
+            {uploadedMaterial.length > 0 ? (
+              <UploadedFiles files={uploadedMaterial} />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {materials.map((m) => (
+                  <li
+                    key={m.id}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-card p-4"
                   >
-                    <Download />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                    <span className="flex size-12 items-center justify-center rounded-xl bg-violet/20">
+                      {m.kind === "Notes" ? (
+                        <NotebookText className="size-5" />
+                      ) : (
+                        <FileText className="size-5" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{m.title}</p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {m.kind} · {m.pages} {m.pages === 1 ? "page" : "pages"}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-full"
+                      aria-label={`Download ${m.title}`}
+                      onClick={sampleFile}
+                    >
+                      <Download />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             )}
           </TabsContent>
 
           <TabsContent value="questions" className="mt-6">
             <ol className="space-y-3">
               {questions.map((q, i) => (
-                <li key={q.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-2xl border bg-card p-5">
+                <li
+                  key={q.id}
+                  className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-2xl border bg-card p-5"
+                >
                   <span className="font-mono text-sm text-muted-foreground">
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -300,15 +341,22 @@ function SubjectPage() {
             </ol>
           </TabsContent>
 
-          <TabsContent value="trends" className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <TabsContent
+            value="trends"
+            className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+          >
             <div className="rounded-3xl border bg-card p-6">
               <h2 className="font-display text-2xl font-bold">How often each unit was asked</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Brighter squares mean more questions that year.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Brighter squares mean more questions that year.
+              </p>
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full min-w-md border-separate border-spacing-1.5 text-sm">
                   <thead>
                     <tr>
-                      <th className="text-left font-mono text-xs font-normal text-muted-foreground">Topic</th>
+                      <th className="text-left font-mono text-xs font-normal text-muted-foreground">
+                        Topic
+                      </th>
                       {YEARS.map((y) => (
                         <th key={y} className="font-mono text-xs font-normal text-muted-foreground">
                           {y}
@@ -326,7 +374,10 @@ function SubjectPage() {
                             className="h-11 w-14 rounded-lg text-center font-mono text-xs"
                             style={{
                               backgroundColor: `color-mix(in oklab, var(--primary) ${count * 30 + 6}%, var(--secondary))`,
-                              color: count >= 2 ? "var(--primary-foreground)" : "var(--muted-foreground)",
+                              color:
+                                count >= 2
+                                  ? "var(--primary-foreground)"
+                                  : "var(--muted-foreground)",
                             }}
                           >
                             {count}
@@ -344,19 +395,26 @@ function SubjectPage() {
                 <Flame className="size-6 text-primary" />
                 Likely this year
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">Ranked by how often and how recently it came up.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Ranked by how often and how recently it came up.
+              </p>
               <ol className="mt-6 space-y-5">
                 {ranked.map((t, i) => (
                   <li key={t.topic}>
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 truncate font-medium">
-                        <span className="mr-2 font-mono text-xs text-muted-foreground">{i + 1}</span>
+                        <span className="mr-2 font-mono text-xs text-muted-foreground">
+                          {i + 1}
+                        </span>
                         {t.topic}
                       </span>
                       <span className="shrink-0 font-mono text-sm text-primary">{t.score}%</span>
                     </div>
                     <div className="mt-2 h-2 rounded-full bg-secondary">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${t.score}%` }} />
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${t.score}%` }}
+                      />
                     </div>
                   </li>
                 ))}

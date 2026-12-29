@@ -19,7 +19,11 @@ export type StudyFile = {
 };
 
 /** Keep in sync with the public study_files read policy: only the educational catalog is public. */
-export function isPublicStudyFile(file: { cycle: string; subject_id: string; category: string }): boolean {
+export function isPublicStudyFile(file: {
+  cycle: string;
+  subject_id: string;
+  category: string;
+}): boolean {
   return (
     CATEGORIES.some((category) => category.id === file.category) &&
     SUBJECTS.some((subject) => subject.id === file.subject_id && subject.cycle === file.cycle)
@@ -41,7 +45,11 @@ export function storageSafeName(filename: string): string {
 }
 
 /** Files live in cycle/subject/section folders, e.g. chemistry/maths/papers/End Sem 2024.pdf */
-export function storagePath(subject: Pick<Subject, "id" | "cycle">, category: FileCategory, filename: string): string {
+export function storagePath(
+  subject: Pick<Subject, "id" | "cycle">,
+  category: FileCategory,
+  filename: string,
+): string {
   return `${subject.cycle}/${subject.id}/${category}/${storageSafeName(filename)}`;
 }
 
@@ -78,7 +86,8 @@ function squash(text: string): string {
 function subjectByKey(key: string): Subject | undefined {
   if (!key) return undefined;
   return SUBJECTS.find(
-    (s) => squash(s.id) === key || squash(s.name) === key || (SUBJECT_ALIASES[s.id] ?? []).includes(key),
+    (s) =>
+      squash(s.id) === key || squash(s.name) === key || (SUBJECT_ALIASES[s.id] ?? []).includes(key),
   );
 }
 

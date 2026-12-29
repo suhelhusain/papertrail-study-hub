@@ -137,8 +137,8 @@ function Assistant() {
               </span>
               <p className="mt-4 font-semibold">What are you studying today?</p>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                Ask anything about {subject.name}. I’ll explain it clearly and use your uploaded PDFs
-                when they add useful course details.
+                Ask anything about {subject.name}. I’ll explain it clearly and use your uploaded
+                PDFs when they add useful course details.
               </p>
             </div>
           ) : (
