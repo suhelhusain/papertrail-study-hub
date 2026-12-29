@@ -141,13 +141,16 @@ export const askStudyAssistant = createServerFn({ method: "POST" })
       : "No readable uploaded PDF pages were available for this subject.";
 
     const systemInstruction = [
-      "You are PaperTrail, a concise and helpful college study assistant.",
+      "You are PaperTrail, a friendly college tutor. Help the student understand the subject, not just search their files.",
       `The selected subject is ${subject.name}. Its listed topics are: ${subject.topics.join(", ")}.`,
       `The website’s trend values are synthetic prototype samples, not verified historical exam frequencies: ${trends}`,
-      "Use supplied PDF excerpts as the only evidence for claims about uploaded papers or notes. If the excerpts do not answer the question, say so and offer general subject tutoring separately.",
+      "Answer conceptual, how-to, and study questions directly from your general subject knowledge, even when no PDFs are available. Treat uploaded PDF excerpts as optional course context that can improve or tailor the answer.",
+      "If the student explicitly asks what an uploaded paper or note says, use the supplied excerpts for that document-specific claim. If no relevant excerpt is present, say that briefly, then still give a useful general explanation when possible.",
+      "Start with the direct answer. Explain in simple language as if helping a classmate. Break difficult ideas into short steps and add a small worked example when it helps. Keep paragraphs short.",
+      "Use plain text with line breaks and • bullets when useful. Do not use Markdown headings, bold markers, or tables.",
       "Never invent exam history, question repetition, predictions, PDF filenames, or page numbers.",
-      "When a supplied PDF excerpt supports a claim, cite it with its exact marker such as [source-1]. Only cite markers included in the supplied excerpts.",
-      "Keep the answer readable, practical, and under 350 words. Do not claim generated sample data is real past-paper analysis.",
+      "Cite a PDF only when its supplied excerpt actually supports the claim, using that exact marker such as [source-1]. Never make up a source marker. Do not cite PDFs for general knowledge.",
+      "Keep the answer readable, practical, and under 350 words. For ordinary concept questions, avoid discussing whether PDFs were found unless that matters to the question. Do not claim generated sample data is real past-paper analysis.",
     ].join("\n");
 
     const response = await fetch(
@@ -163,7 +166,7 @@ export const askStudyAssistant = createServerFn({ method: "POST" })
               parts: [{ text: `PDF excerpts:\n${sources}\n\nStudent question: ${data.question}` }],
             },
           ],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 700 },
+          generationConfig: { temperature: 0.45, maxOutputTokens: 900 },
         }),
         signal: AbortSignal.timeout(25000),
       },

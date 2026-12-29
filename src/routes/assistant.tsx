@@ -54,7 +54,7 @@ function Assistant() {
   const subject = SUBJECTS.find((item) => item.id === subjectId) ?? SUBJECTS[0]!;
   const suggestions = [
     `Explain ${subject.topics[0]} in simple steps`,
-    `Make me a short revision plan for ${subject.name}`,
+    `Give me a simple example of ${subject.topics[0]}`,
     `What do the uploaded PDFs say about ${subject.topics[1] ?? subject.topics[0]}?`,
   ];
 
@@ -143,8 +143,8 @@ function Assistant() {
               </span>
               <p className="mt-4 font-semibold">What are you studying today?</p>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                I can explain topics and look for relevant passages in readable PDFs uploaded for{" "}
-                {subject.name}.
+                Ask anything about {subject.name}. I’ll explain it clearly and use your uploaded PDFs
+                when they add useful course details.
               </p>
             </div>
           ) : (
@@ -188,8 +188,8 @@ function Assistant() {
           )}
           {loading && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-              <LoaderCircle className="size-4 animate-spin text-primary" /> Looking through study
-              material…
+              <LoaderCircle className="size-4 animate-spin text-primary" /> Thinking through your
+              question…
             </div>
           )}
         </div>
