@@ -9,6 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import appCss from "../styles.css?url";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
@@ -84,10 +85,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "PaperTrail — past papers and exam trends" },
-      { name: "description", content: "Previous year papers, study material and AI-spotted exam trends for our college batch." },
+      {
+        name: "description",
+        content:
+          "Previous year papers, study material and AI-spotted exam trends for our college batch.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "PaperTrail — past papers and exam trends" },
-      { property: "og:description", content: "Previous year papers, study material and AI-spotted exam trends for our college batch." },
+      {
+        property: "og:description",
+        content:
+          "Previous year papers, study material and AI-spotted exam trends for our college batch.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -140,6 +149,7 @@ function RootComponent() {
         <SiteFooter />
       </div>
       <Toaster />
+      <Analytics />
     </QueryClientProvider>
   );
 }

@@ -16,3 +16,4 @@ To run the project locally:
 ```sh
 npm install
 npm run dev
+```

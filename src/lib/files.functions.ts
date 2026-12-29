@@ -2,7 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { getSubject } from "./data";
-import { FILES_BUCKET, MAX_FILE_BYTES, isPdfName, isPublicStudyFile, storagePath, type FileCategory, type StudyFile } from "./files";
+import {
+  FILES_BUCKET,
+  MAX_FILE_BYTES,
+  isPdfName,
+  isPublicStudyFile,
+  storagePath,
+  type FileCategory,
+  type StudyFile,
+} from "./files";
 import { passcodeMatches, publicClient, requirePasscode } from "./files.server";
 
 const categorySchema = z.enum(["papers", "material"]);
@@ -46,11 +54,15 @@ export const listSubjectFiles = createServerFn({ method: "GET" })
 /** Lets the upload page tell the admin whether the passcode is right before they pick files. */
 export const checkUploadPasscode = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ passcode: passcodeSchema }).parse(d))
-  .handler(async ({ data }) => ({ ok: await passcodeMatches(data.passcode, process.env["UPLOAD_PASSCODE"]) }));
+  .handler(async ({ data }) => ({
+    ok: await passcodeMatches(data.passcode, process.env["UPLOAD_PASSCODE"]),
+  }));
 
 /** Step 1 of an upload: hands the browser a one-time ticket to send the file straight to storage. */
 export const startUpload = createServerFn({ method: "POST" })
-  .inputValidator((d) => targetSchema.extend({ size: z.number().int().positive().max(MAX_FILE_BYTES) }).parse(d))
+  .inputValidator((d) =>
+    targetSchema.extend({ size: z.number().int().positive().max(MAX_FILE_BYTES) }).parse(d),
+  )
   .handler(async ({ data }) => {
     await requirePasscode(data.passcode);
     const { path } = resolvePath(data);
@@ -119,7 +131,11 @@ export const getDownloadLink = createServerFn({ method: "POST" })
     if (!row || !isPublicStudyFile(row)) throw new Error("That file is no longer available.");
     const { data: signed, error } = await supabaseAdmin.storage
       .from(FILES_BUCKET)
-      .createSignedUrl(row.storage_path, data.view ? 3600 : 300, data.view ? undefined : { download: row.filename });
+      .createSignedUrl(
+        row.storage_path,
+        data.view ? 3600 : 300,
+        data.view ? undefined : { download: row.filename },
+      );
     if (error || !signed) {
       console.error("getDownloadLink failed", error);
       throw new Error("Couldn't open that file. Please try again.");

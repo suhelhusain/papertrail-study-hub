@@ -1,7 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, CircleAlert, FileUp, FolderUp, Loader2, LockKeyhole, UploadCloud } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  FileUp,
+  FolderUp,
+  Loader2,
+  LockKeyhole,
+  UploadCloud,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,9 +17,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CYCLES, SUBJECTS, getSubject } from "@/lib/data";
-import { CATEGORIES, formatSize, isPdfName, routeByFolders, storagePath, uploadProblem, type FileCategory } from "@/lib/files";
+import {
+  CATEGORIES,
+  formatSize,
+  isPdfName,
+  routeByFolders,
+  storagePath,
+  uploadProblem,
+  type FileCategory,
+} from "@/lib/files";
 import { sendFile } from "@/lib/files-client";
 import { checkUploadPasscode, finishUpload, startUpload } from "@/lib/files.functions";
 import { cn } from "@/lib/utils";
@@ -20,9 +44,15 @@ export const Route = createFileRoute("/upload")({
   head: () => ({
     meta: [
       { title: "Upload PDFs | PaperTrail" },
-      { name: "description", content: "Add past papers and study material to a PaperTrail subject." },
+      {
+        name: "description",
+        content: "Add past papers and study material to a PaperTrail subject.",
+      },
       { property: "og:title", content: "Upload PDFs | PaperTrail" },
-      { property: "og:description", content: "Add past papers and study material to a PaperTrail subject." },
+      {
+        property: "og:description",
+        content: "Add past papers and study material to a PaperTrail subject.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -60,14 +90,18 @@ async function droppedFiles(data: DataTransfer): Promise<{ files: Picked[]; hadF
   const files: Picked[] = [];
   async function walk(entry: FileSystemEntry, folders: string[]): Promise<void> {
     if (entry.isFile) {
-      const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+      const file = await new Promise<File>((resolve, reject) =>
+        (entry as FileSystemFileEntry).file(resolve, reject),
+      );
       files.push({ file, folders });
       return;
     }
     const reader = (entry as FileSystemDirectoryEntry).createReader();
     // readEntries returns a batch at a time; keep asking until it is empty.
     for (;;) {
-      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
+      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+        reader.readEntries(resolve, reject),
+      );
       if (batch.length === 0) break;
       for (const child of batch) await walk(child, [...folders, entry.name]);
     }
@@ -79,7 +113,11 @@ async function droppedFiles(data: DataTransfer): Promise<{ files: Picked[]; hadF
 function UploadPage() {
   // Kept only while this page is open: the passcode is never saved on the device.
   const [passcode, setPasscode] = useState<string | null>(null);
-  return passcode === null ? <PasscodeGate onUnlock={setPasscode} /> : <Uploader passcode={passcode} />;
+  return passcode === null ? (
+    <PasscodeGate onUnlock={setPasscode} />
+  ) : (
+    <Uploader passcode={passcode} />
+  );
 }
 
 function PasscodeGate({ onUnlock }: { onUnlock: (passcode: string) => void }) {
@@ -99,7 +137,9 @@ function PasscodeGate({ onUnlock }: { onUnlock: (passcode: string) => void }) {
       <div className="relative mx-auto max-w-md px-4 py-16 sm:px-6">
         <LockKeyhole className="size-10 text-primary" aria-hidden="true" />
         <h1 className="mt-4 font-display text-4xl font-extrabold">Admins only</h1>
-        <p className="mt-2 text-muted-foreground">Enter the admin passcode to upload papers and notes.</p>
+        <p className="mt-2 text-muted-foreground">
+          Enter the admin passcode to upload papers and notes.
+        </p>
         <form
           className="mt-8 space-y-4 rounded-3xl border bg-card p-5 sm:p-6"
           onSubmit={(e) => {
@@ -123,7 +163,11 @@ function PasscodeGate({ onUnlock }: { onUnlock: (passcode: string) => void }) {
               {unlock.isError && "Couldn't check the passcode. Please try again."}
             </p>
           </div>
-          <Button type="submit" className="w-full rounded-full" disabled={!value || unlock.isPending}>
+          <Button
+            type="submit"
+            className="w-full rounded-full"
+            disabled={!value || unlock.isPending}
+          >
             {unlock.isPending ? <Loader2 className="animate-spin" /> : <LockKeyhole />}
             Unlock
           </Button>
@@ -157,7 +201,12 @@ function Uploader({ passcode }: { passcode: string }) {
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...change } : i)));
   }
 
-  async function uploadOne(key: string, file: File, filename: string, target: { subjectId: string; category: FileCategory }) {
+  async function uploadOne(
+    key: string,
+    file: File,
+    filename: string,
+    target: { subjectId: string; category: FileCategory },
+  ) {
     patch(key, { status: "uploading", progress: 0 });
     try {
       const ticket = await start({ data: { ...target, passcode, filename, size: file.size } });
@@ -168,7 +217,10 @@ function Uploader({ passcode }: { passcode: string }) {
     } catch (error) {
       patch(key, {
         status: "error",
-        message: error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.",
       });
     }
   }
@@ -188,10 +240,15 @@ function Uploader({ passcode }: { passcode: string }) {
 
     const added = planned.map((p) => {
       const parent = p.folders.at(-1);
-      const name = p.subject && parent && (sameSpot.get(spot(p)) ?? 0) > 1 ? `${parent} - ${p.file.name}` : p.file.name;
+      const name =
+        p.subject && parent && (sameSpot.get(spot(p)) ?? 0) > 1
+          ? `${parent} - ${p.file.name}`
+          : p.file.name;
       const problem =
         uploadProblem({ name, size: p.file.size }) ??
-        (p.subject ? null : "None of its folders is named after a subject. Rename the folder, or pick the subject above.");
+        (p.subject
+          ? null
+          : "None of its folders is named after a subject. Rename the folder, or pick the subject above.");
       const path = p.subject ? storagePath(p.subject, p.category, name) : "";
       const item: Item = {
         key: `f${counter.current++}`,
@@ -203,7 +260,11 @@ function Uploader({ passcode }: { passcode: string }) {
         progress: 0,
         ...(problem ? { message: problem } : {}),
       };
-      return { item, file: p.file, target: p.subject ? { subjectId: p.subject.id, category: p.category } : null };
+      return {
+        item,
+        file: p.file,
+        target: p.subject ? { subjectId: p.subject.id, category: p.category } : null,
+      };
     });
     setItems((list) => [...added.map((a) => a.item), ...list]);
     // One file at a time, so progress is easy to follow and slow connections cope.
@@ -223,7 +284,10 @@ function Uploader({ passcode }: { passcode: string }) {
       toast.error("No PDFs found in that folder");
       return;
     }
-    if (skipped > 0) toast(`Skipped ${skipped} ${skipped === 1 ? "file that isn't a PDF" : "files that aren't PDFs"}`);
+    if (skipped > 0)
+      toast(
+        `Skipped ${skipped} ${skipped === 1 ? "file that isn't a PDF" : "files that aren't PDFs"}`,
+      );
     addFiles(pdfs);
   }
 
@@ -231,10 +295,13 @@ function Uploader({ passcode }: { passcode: string }) {
     <div className="relative">
       <div className="absolute inset-x-0 top-0 h-72 bg-hero" aria-hidden="true" />
       <div className="relative mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <p className="font-mono text-xs text-muted-foreground uppercase">For the people running PaperTrail</p>
+        <p className="font-mono text-xs text-muted-foreground uppercase">
+          For the people running PaperTrail
+        </p>
         <h1 className="mt-2 font-display text-5xl font-extrabold">Upload PDFs</h1>
         <p className="mt-2 text-muted-foreground">
-          Drop one folder that has a subfolder per subject and every PDF goes to its own subject. Or pick a single subject and add PDFs to it.
+          Drop one folder that has a subfolder per subject and every PDF goes to its own subject. Or
+          pick a single subject and add PDFs to it.
         </p>
 
         <div className="mt-8 space-y-6 rounded-3xl border bg-card p-5 sm:p-6">
@@ -266,7 +333,11 @@ function Uploader({ passcode }: { passcode: string }) {
               <p className="text-sm leading-none font-medium" id="section-label">
                 Section
               </p>
-              <div role="radiogroup" aria-labelledby="section-label" className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
+              <div
+                role="radiogroup"
+                aria-labelledby="section-label"
+                className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1"
+              >
                 {CATEGORIES.map((c) => (
                   <button
                     key={c.id}
@@ -276,7 +347,9 @@ function Uploader({ passcode }: { passcode: string }) {
                     onClick={() => setCategory(c.id)}
                     className={cn(
                       "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-                      category === c.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                      category === c.id
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {c.label}
@@ -284,7 +357,9 @@ function Uploader({ passcode }: { passcode: string }) {
                 ))}
               </div>
               {byFolder && (
-                <p className="text-xs text-muted-foreground">Used when a folder name doesn't say papers or notes.</p>
+                <p className="text-xs text-muted-foreground">
+                  Used when a folder name doesn't say papers or notes.
+                </p>
               )}
             </div>
           </div>
@@ -313,11 +388,16 @@ function Uploader({ passcode }: { passcode: string }) {
           >
             <UploadCloud className="size-10 text-primary" aria-hidden="true" />
             <p className="font-medium">
-              {byFolder ? "Drop your whole folder here" : subject ? "Drop PDFs or a whole folder here" : "Choose a subject first"}
+              {byFolder
+                ? "Drop your whole folder here"
+                : subject
+                  ? "Drop PDFs or a whole folder here"
+                  : "Choose a subject first"}
             </p>
             {byFolder && (
               <p className="max-w-md text-sm text-muted-foreground">
-                Each PDF goes to the subject its folder is named after, such as Maths, Chemistry or Web Tech.
+                Each PDF goes to the subject its folder is named after, such as Maths, Chemistry or
+                Web Tech.
               </p>
             )}
             {subject && (
@@ -357,16 +437,30 @@ function Uploader({ passcode }: { passcode: string }) {
               }}
             />
             <div className="flex flex-wrap justify-center gap-2">
-              <Button type="button" className="rounded-full" disabled={!ready} onClick={() => folderInput.current?.click()}>
+              <Button
+                type="button"
+                className="rounded-full"
+                disabled={!ready}
+                onClick={() => folderInput.current?.click()}
+              >
                 <FolderUp />
                 Choose a folder
               </Button>
-              <Button type="button" variant="outline" className="rounded-full" disabled={!subject} onClick={() => input.current?.click()}>
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                disabled={!subject}
+                onClick={() => input.current?.click()}
+              >
                 <FileUp />
                 Choose PDFs
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">A folder uploads every PDF inside it, subfolders included. PDF only, up to 50 MB each. A file with the same name replaces the old one.</p>
+            <p className="text-xs text-muted-foreground">
+              A folder uploads every PDF inside it, subfolders included. PDF only, up to 50 MB each.
+              A file with the same name replaces the old one.
+            </p>
           </div>
 
           {items.length > 0 && (
@@ -383,9 +477,15 @@ function Uploader({ passcode }: { passcode: string }) {
                       {item.status === "done" ? (
                         <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden="true" />
                       ) : item.status === "error" ? (
-                        <CircleAlert className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                        <CircleAlert
+                          className="size-5 shrink-0 text-destructive"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
+                        <Loader2
+                          className="size-5 shrink-0 animate-spin text-muted-foreground"
+                          aria-hidden="true"
+                        />
                       )}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{item.name}</p>
@@ -401,9 +501,15 @@ function Uploader({ passcode }: { passcode: string }) {
                       </span>
                     </div>
                     {item.status === "uploading" && (
-                      <Progress value={item.progress} className="mt-3 h-1.5" aria-label={`Upload progress for ${item.name}`} />
+                      <Progress
+                        value={item.progress}
+                        className="mt-3 h-1.5"
+                        aria-label={`Upload progress for ${item.name}`}
+                      />
                     )}
-                    {item.status === "error" && <p className="mt-2 text-sm text-destructive">{item.message}</p>}
+                    {item.status === "error" && (
+                      <p className="mt-2 text-sm text-destructive">{item.message}</p>
+                    )}
                     {item.status === "done" && (
                       <Link
                         to="/subjects/$subjectId"

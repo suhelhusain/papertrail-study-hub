@@ -4,7 +4,13 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
 
@@ -32,7 +38,9 @@ export function PdfViewer({ file, onClose, onDownload }: Props) {
     >
       <DialogContent className="top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none [&>button:last-child]:hidden">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-2 sm:px-5">
-          <DialogTitle className="truncate text-base leading-normal font-medium">{file?.filename}</DialogTitle>
+          <DialogTitle className="truncate text-base leading-normal font-medium">
+            {file?.filename}
+          </DialogTitle>
           <DialogDescription className="sr-only">PDF reader</DialogDescription>
           <div className="flex shrink-0 items-center gap-1">
             <Button
@@ -56,7 +64,12 @@ export function PdfViewer({ file, onClose, onDownload }: Props) {
             >
               <ZoomIn />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Download this file" onClick={onDownload}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Download this file"
+              onClick={onDownload}
+            >
               <Download />
             </Button>
             <DialogClose asChild>
@@ -106,7 +119,9 @@ function Pages({ url, zoom, onDownload }: { url: string; zoom: number; onDownloa
   if (failed) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-muted-foreground">This file couldn't be shown here. You can still download it.</p>
+        <p className="text-muted-foreground">
+          This file couldn't be shown here. You can still download it.
+        </p>
         <Button className="rounded-full" onClick={onDownload}>
           <Download />
           Download
@@ -117,7 +132,10 @@ function Pages({ url, zoom, onDownload }: { url: string; zoom: number; onDownloa
 
   if (!doc) {
     return (
-      <div className="flex flex-1 items-center justify-center gap-2 text-muted-foreground" role="status">
+      <div
+        className="flex flex-1 items-center justify-center gap-2 text-muted-foreground"
+        role="status"
+      >
         <Loader2 className="size-5 animate-spin" />
         Opening…
       </div>
@@ -126,7 +144,10 @@ function Pages({ url, zoom, onDownload }: { url: string; zoom: number; onDownloa
 
   return (
     <div className="flex-1 overflow-auto bg-secondary/40" data-testid="pdf-pages">
-      <div className="mx-auto max-w-4xl space-y-3 p-2 sm:p-4" style={{ width: `${zoom * 100}%`, maxWidth: `${56 * zoom}rem` }}>
+      <div
+        className="mx-auto max-w-4xl space-y-3 p-2 sm:p-4"
+        style={{ width: `${zoom * 100}%`, maxWidth: `${56 * zoom}rem` }}
+      >
         {Array.from({ length: doc.numPages }, (_, i) => (
           <Page key={i + 1} doc={doc} number={i + 1} ratio={ratio} zoom={zoom} />
         ))}
@@ -135,7 +156,17 @@ function Pages({ url, zoom, onDownload }: { url: string; zoom: number; onDownloa
   );
 }
 
-function Page({ doc, number, ratio, zoom }: { doc: PDFDocumentProxy; number: number; ratio: number; zoom: number }) {
+function Page({
+  doc,
+  number,
+  ratio,
+  zoom,
+}: {
+  doc: PDFDocumentProxy;
+  number: number;
+  ratio: number;
+  zoom: number;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -145,9 +176,12 @@ function Page({ doc, number, ratio, zoom }: { doc: PDFDocumentProxy; number: num
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), {
-      rootMargin: "1200px 0px",
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => setNear(entry?.isIntersecting ?? false),
+      {
+        rootMargin: "1200px 0px",
+      },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
