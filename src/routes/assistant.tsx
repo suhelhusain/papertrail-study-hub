@@ -41,7 +41,6 @@ type Message = {
   role: "user" | "assistant";
   content: string;
   citations?: Citation[];
-  note?: string;
 };
 
 function Assistant() {
@@ -73,11 +72,6 @@ function Assistant() {
           role: "assistant",
           content: result.answer,
           citations: result.citations,
-          ...(result.citations.length === 0
-            ? {
-                note: "No PDF page was cited for this answer. Treat it as general study guidance and check your course material.",
-              }
-            : {}),
         },
       ]);
     } catch (cause) {
@@ -178,9 +172,6 @@ function Assistant() {
                         .map((citation) => `${citation.filename} · p. ${citation.page}`)
                         .join("; ")}
                     </p>
-                  )}
-                  {message.note && (
-                    <p className="mt-2 text-xs text-muted-foreground">{message.note}</p>
                   )}
                 </div>
               </div>
