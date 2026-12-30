@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { Calculator, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SITE_NAME } from "@/lib/data";
@@ -40,6 +40,13 @@ export function SiteHeader() {
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
             <Link to="/" hash="subjects">
               Subjects
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm" className="rounded-full">
+            <Link to="/grade-predictor">
+              <Calculator />
+              <span className="hidden sm:inline">Grade tool</span>
+              <span className="sm:hidden">Grades</span>
             </Link>
           </Button>
           <Button asChild size="sm" className="rounded-full">
